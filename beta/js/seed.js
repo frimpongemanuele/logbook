@@ -101,12 +101,14 @@ const ROWS = [
     ["slcalf", "Single-Leg Calf Raise", "Calf raise monopodalico", "Polpacci a una gamba|One leg calf raise", "dumbbell", "calf_raise", "isolation", "external", 2, 60, "calves", ""],
     ["glutekick", "Cable Glute Kickback", "Slanci posteriori al cavo", "Kickback glutei|Glute kickback", "cable", "hip_extension", "isolation", "external", 2.5, 60, "glutes", "hamstrings"],
     ["cableabd", "Cable Hip Abduction", "Abduzione al cavo", "Slanci laterali al cavo|Standing cable abduction", "cable", "hip_abduction", "isolation", "external", 2.5, 60, "glutes", ""],
+    ["xbodyfly", "Crossbody Dumbbell Fly", "Croci incrociate con manubrio", "Cross body fly|Crossbody fly|Croci incrociate", "dumbbell", "chest_fly", "isolation", "external", 2, 60, "chest", "shoulders"],
+    ["bbwristcurl", "Wrist Curl (Barbell)", "Curl per avambracci con bilanciere", "Barbell wrist curl|Wrist curl bilanciere", "barbell", "wrist_flexion", "isolation", "external", 2.5, 60, "forearms", ""],
     ["burpee", "Burpees", "Burpee", "Burpees", "bodyweight", "cardio", "cardio", "bodyweight", 0, 60, "cardio", "", "reps"],
 ];
 /** Single-arm / single-leg movements (load is per arm / per leg). */
 export const UNILATERAL = new Set(["dbrow", "sarow", "samrow", "salatpd", "sadbpress", "sacablepress", "sacablefly", "sadbsp", "landmine", "saclat", "sarear",
     "conccurl", "sacablecurl", "bayesian", "kickback", "saohext", "sapd", "lunge", "bss", "sllegpress", "sllegext", "sllegcurl", "slrdl", "slhipthrust",
-    "pistol", "stepup", "revlunge", "slcalf", "glutekick", "cableabd", "dbcurl"]);
+    "pistol", "stepup", "xbodyfly", "revlunge", "slcalf", "glutekick", "cableabd", "dbcurl"]);
 export const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "abs", "cardio"];
 export function seedExercises(now) {
     return ROWS.map(r => ({

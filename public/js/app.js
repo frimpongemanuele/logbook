@@ -678,6 +678,7 @@ const I = {
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 15l6-6 6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 9l6 6 6-6"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" width="11" height="11"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>',
     grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="22" height="22"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" width="20" height="20"><path d="M12 5v14M5 12h14"/></svg>',
@@ -825,7 +826,7 @@ function vWorkout(s) {
     const strip = s.exercises.map((x, i) => {
         const fin = x.sets.length && x.sets.every((y) => y.done);
         const dn = x.sets.filter((y) => y.done).length;
-        return `<button class="${i === s.idx ? "on" : ""} ${fin ? "fin" : ""} ${x.skipped ? "skip" : ""}" data-a="goto" data-v="${i}">${x.group ? esc(x.group) + " · " : ""}${esc(nm(x.name))} <span class="prog num">${dn}/${x.sets.length}</span></button>`;
+        return `<button class="${i === s.idx ? "on" : ""} ${fin ? "fin" : ""} ${x.skipped ? "skip" : ""}" data-a="goto" data-v="${i}">${esc(nm(x.name))} <span class="prog num">${dn}/${x.sets.length}</span>${x.group ? `<span class="ss" title="${t("superset")} ${esc(x.group)}">${I.link}<b>${esc(x.group)}</b></span>` : ""}</button>`;
     }).join("") + `<button data-a="addToWorkout" aria-label="${t("addExercise")}">+</button>`;
     const head = `<div class="wk-head"><div class="wk-top">
     <div class="row g6"><button class="btn ghost small" data-a="tab" data-v="today" aria-label="${t("minimise")}">${I.down}</button><button class="btn ghost small" data-a="wkList" aria-label="${t("reorder")}">${I.list}</button></div>
@@ -852,13 +853,13 @@ function vWorkout(s) {
       <button class="cell num ${g("rir")}" data-a="wRir" data-v="${i}" aria-label="RIR">${x.rir == null ? "–" : x.rir}</button>`;
         const tgt = !isWork(x) || !x.t ? "" : tr === "time" ? (x.t.mins != null ? timeTxt(ex, x.t) : "")
             : `${fmtRange(x.t.repsMin, x.t.repsMax)}${tr === "wr" && x.t.rir != null ? " @ RIR " + x.t.rir : ""}`;
-        return `<div class="set ${x.done ? "done" : ""}">
+        return swipeRow(`<div class="set ${x.done ? "done" : ""}">
       <button data-a="setMenu" data-v="${i}" aria-label="${t("set")} ${i + 1}">${badge(e, i)}</button>
       <div class="last num">${last}</div>
       ${cells}
       <button class="check" data-a="check" data-v="${i}" aria-label="${t("done")}" aria-pressed="${!!x.done}">${I.check}</button>
       ${tgt ? `<div class="target num">${t("target")}: ${tgt}</div>` : ""}
-    </div>`;
+    </div>`, `data-a="swipeDelSet" data-v="${i}"`, `set:${i}`);
     }).join("");
     const partner = e.group ? s.exercises.filter((x) => x.group === e.group && x !== e).map((x) => esc(nm(x.name))).join(", ") : "";
     const body = `<div class="wk-body scroll" id="wkbody">
@@ -2215,20 +2216,26 @@ app.addEventListener("click", async (ev) => {
                 return;
             }
             case "wRir": {
-                const x = s.exercises[s.idx].sets[+v];
-                rirSheet(`RIR · ${t("set")} ${+v + 1}`, x.rir, async (n) => { x.rir = n; x.edited = { ...(x.edited || {}), rir: true }; await saveSession(s); });
+                const e = s.exercises[s.idx], x = e.sets[+v];
+                rirSheet(`RIR · ${t("set")} ${+v + 1}`, x.rir, async (n) => {
+                    const old = x.rir;
+                    x.rir = n;
+                    x.edited = { ...(x.edited || {}), rir: true };
+                    if (x.type !== "warmup")
+                        for (const y of e.sets.slice(+v + 1))
+                            if (!y.done && !y.edited?.rir && y.type !== "warmup" && (y.rir ?? null) === (old ?? null))
+                                y.rir = n; // later untouched sets follow, like weight
+                    await saveSession(s);
+                });
                 return;
             }
-            case "setMenu": {
-                const e = s.exercises[s.idx], i = +v;
-                menu(t("setType"), [
-                    ...["warmup", "working", "top", "backoff", "amrap", "drop"].map(k => ({ label: t(k), on: async () => { const x = e.sets[i]; x.type = k; if (k === "amrap" && x.t) {
-                            x.t.repsMax = null;
-                            x.t.rir = 0;
-                        } await saveSession(s); } })),
-                    { label: t("deleteSet"), danger: true, on: async () => { const removed = e.sets.splice(i, 1)[0]; await saveSession(s); toast(t("setDeleted"), async () => { e.sets.splice(i, 0, removed); await saveSession(s); }); } },
-                ]);
+            case "setMenu":
+                setMenu(s, +v);
                 return;
+            case "swipeDelSet": {
+                closeSwipes();
+                await removeSet(s, +v);
+                break;
             }
             case "wAddSet":
             case "wAddWarm": {
@@ -2852,8 +2859,34 @@ function programActions(p, inDetail) {
     ]);
 }
 /** Long-press menus for list rows. */
+async function removeSet(s, i) {
+    const e = s.exercises[s.idx];
+    if (!e || !e.sets[i])
+        return;
+    const removed = e.sets.splice(i, 1)[0];
+    await saveSession(s);
+    render();
+    toast(t("setDeleted"), async () => { e.sets.splice(i, 0, removed); await saveSession(s); render(); });
+}
+function setMenu(s, i) {
+    const e = s.exercises[s.idx];
+    if (!e || !e.sets[i])
+        return;
+    menu(t("setType"), [
+        ...["warmup", "working", "top", "backoff", "amrap", "drop"].map(k => ({ label: t(k), on: async () => { const x = e.sets[i]; x.type = k; if (k === "amrap" && x.t) {
+                x.t.repsMax = null;
+                x.t.rir = 0;
+            } await saveSession(s); } })),
+        { label: t("deleteSet"), danger: true, on: () => removeSet(s, i) },
+    ]);
+}
 function longPress(spec) {
     const [kind, id] = spec.split(":");
+    if (kind === "set") {
+        const s = activeSession();
+        if (s)
+            setMenu(s, +id);
+    }
     if (kind === "program") {
         const p = findProg(id);
         if (p)
@@ -3369,9 +3402,59 @@ const endDrag = async (ev) => {
 };
 app.addEventListener("pointerup", endDrag);
 app.addEventListener("pointercancel", endDrag);
+/* pull a sheet down to dismiss it (from the grab bar, or from anywhere on it while it is scrolled to the top) */
+let shd = null;
+app.addEventListener("touchstart", e => {
+    const tg = e.target, sheet = tg.closest(".sheet");
+    shd = null;
+    if (!sheet || tg.closest("[data-handle], input, textarea"))
+        return;
+    if (!tg.closest(".grab") && sheet.scrollTop > 0)
+        return;
+    shd = { sheet, y0: e.touches[0].clientY, x0: e.touches[0].clientX, dy: 0, on: false, t0: Date.now() };
+}, { passive: true });
+app.addEventListener("touchmove", e => {
+    if (!shd)
+        return;
+    const dy = e.touches[0].clientY - shd.y0, dx = e.touches[0].clientX - shd.x0;
+    if (!shd.on) {
+        if (dy > 10 && dy > Math.abs(dx)) {
+            shd.on = true;
+            shd.sheet.classList.add("still");
+            shd.sheet.style.transition = "none";
+        }
+        else if (dy < -10 || Math.abs(dx) > 14) {
+            shd = null;
+            return;
+        }
+        else
+            return;
+    }
+    e.preventDefault();
+    shd.dy = Math.max(0, dy);
+    shd.sheet.style.transform = `translateY(${shd.dy}px)`;
+}, { passive: false });
+const endSheetDrag = async () => {
+    const g = shd;
+    shd = null;
+    if (!g || !g.on)
+        return;
+    const fast = g.dy / Math.max(1, Date.now() - g.t0) > 0.6;
+    if (g.dy > 110 || (fast && g.dy > 40)) {
+        haptic();
+        A.sheet = null;
+        render();
+        return;
+    }
+    g.sheet.style.transition = "transform .18s ease-out";
+    g.sheet.style.transform = "";
+    swipeBlockUntil = Date.now() + 300;
+};
+app.addEventListener("touchend", endSheetDrag);
+app.addEventListener("touchcancel", endSheetDrag);
 /* swipe between exercises */
 let sx = null, sy = 0;
-app.addEventListener("touchstart", e => { if (!e.target.closest("#wkbody") || A.sheet)
+app.addEventListener("touchstart", e => { if (!e.target.closest("#wkbody") || e.target.closest(".swipe") || A.sheet)
     return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 app.addEventListener("touchend", async (e) => {
     const s = activeSession();

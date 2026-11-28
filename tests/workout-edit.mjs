@@ -35,13 +35,13 @@ try {
   const pullup = lastTexts.find(x => /Pull-?up|Trazioni/i.test(x[0]));
   ok("Exercises with history never show '—' (extra sets reuse the previous last set)", lastTexts.every(([name, l]) => l.every(x => x !== "—") || l.every(x => x === "—")));
   // --- superset: remove from the workout and the plan
-  await page.click('#strip button:has-text("A ·")'); await page.waitForTimeout(100);
-  ok("Superset shown in strip before", (await page.$$eval("#strip button", b => b.filter(x => x.textContent.includes("A ·")).length)) === 2);
+  await page.locator('#strip button:has(.ss)').first().click(); await page.waitForTimeout(100);
+  ok("Superset shown in strip before", (await page.$$eval("#strip button", b => b.filter(x => x.querySelector(".ss")).length)) === 2);
   await page.click('[data-a="exMenu"]'); await page.click('.menu button:has-text("Change the plan")');
   await page.waitForSelector('.menu button:has-text("Remove superset")');
   await page.screenshot({ path: "tests/shots/30-plan-menu.png" });
   await page.click('.menu button:has-text("Remove superset")'); await page.waitForTimeout(300);
-  ok("Superset gone from the running workout", (await page.$$eval("#strip button", b => b.filter(x => x.textContent.includes("A ·")).length)) === 0);
+  ok("Superset gone from the running workout", (await page.$$eval("#strip button", b => b.filter(x => x.querySelector(".ss")).length)) === 0);
   const prog = (await dbAll("programs"))[0]; const pull = prog.days.find(d => d.name.en === "Pull");
   ok("Superset gone from the plan too", pull.exercises.every(e => !e.group));
   const sess = (await dbAll("sessions")).find(s => s.status === "in_progress");

@@ -281,3 +281,29 @@ html[data-cb="1"][data-theme="light"]{--done:#0072b2;--done-soft:rgba(0,114,178,
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.wrapany{word-break:break-all}
 /* current exercise in the strip: a touch larger and bolder */
 .strip button.on{font-size:14px;font-weight:700}
+
+/* superset: chain-link + group letter in the lower-right corner of the exercise chip */
+.strip button{position:relative}
+.strip .ss{position:absolute;right:7px;bottom:2px;display:inline-flex;align-items:center;gap:1px;font-size:9px;line-height:1;opacity:.9;color:var(--accent)}
+.strip button.on .ss{color:var(--bg)}
+.strip .ss b{font-weight:800}
+.strip button:has(.ss){padding-right:26px}
+/* swipe-to-remove on set rows */
+.wk-body .swipe{margin-bottom:6px;border-radius:12px}
+.wk-body .swipe .set{margin-bottom:0}
+.wk-body .swipe-in{background:transparent}
+.sheet{overscroll-behavior:contain}.grab{position:relative}.grab::before{content:"";position:absolute;inset:-12px -70px -4px}
+
+/* landscape phone: little height, so make the workout screen compact and keep clear of the notch */
+@media (orientation:landscape) and (max-height:520px){
+  #app{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .wk-head{padding-top:calc(var(--sat) + 4px);padding-bottom:2px}
+  .wk-title{font-size:15px}.wk-clock{font-size:13px}
+  .strip{padding:4px 0 2px}.strip button{min-height:30px}
+  .wk-body{padding:6px 10px 8px!important}
+  .ex-name{font-size:20px;margin:0}
+  .wk-foot{padding:4px 12px calc(var(--sab) + 4px)}
+  .wk-foot>.row,.wk-foot .next-up{display:none}
+  .set{min-height:48px}.ex-meta{display:none}.wk-body .row.spread.top{margin-bottom:0}
+  .tabbar{padding-top:2px}
+}
