@@ -29,5 +29,5 @@ def build(d, bg, fg):
     os.makedirs(d, exist_ok=True)
     for n, sz, ins in [("apple-touch-icon.png", 180, 0), ("icon-192.png", 192, 0), ("icon-512.png", 512, 0), ("icon-maskable-512.png", 512, 0.12)]:
         icon(bg, fg, ins).resize((sz, sz), Image.LANCZOS).save(os.path.join(d, n))
-build(os.path.join(root, "web", "icons"), "#f7f7f7", "#000000")
+build_plate(os.path.join(root, "web", "icons"), "#111114")
 build_plate(os.path.join(root, "web", "icons-beta"), "#ffb02e")
