@@ -20,16 +20,16 @@ try {
   const ids = (await dbAll("exercises")).map(e => e.id);
   ok("New exercises are in the library", ids.includes("ex_xbodyfly") && ids.includes("ex_bbwristcurl"));
   // --- palette: amber is the default, the old "orange" setting maps to it, the new colours exist
-  ok("Default accent is amber", (await page.evaluate(() => document.documentElement.dataset.accent)) === "amber");
-  await page.evaluate(async () => { const d = await import("./js/db.js"); const st = await d.getMeta("settings", {}); await d.setMeta("settings", { ...st, accent: "orange" }); });
+  ok("Default accent is orange", (await page.evaluate(() => document.documentElement.dataset.accent)) === "orange");
+  await page.evaluate(async () => { const d = await import("./js/db.js"); const st = await d.getMeta("settings", {}); await d.setMeta("settings", { ...st, accent: "teal" }); });
   await page.reload(); await page.waitForSelector('[data-a="start"]');
-  ok("An old 'orange' choice shows as amber", (await page.evaluate(() => document.documentElement.dataset.accent)) === "amber");
+  ok("A removed colour shows as orange", (await page.evaluate(() => document.documentElement.dataset.accent)) === "orange");
   await page.click('.tabbar [data-a="tab"][data-v="more"]'); await page.waitForSelector(".swatches");
   const sw = await page.$$eval(".swatches [data-a=accent]", b => b.map(x => x.dataset.v));
-  ok("Palette is exactly amber, blue, emerald, bordeaux, violet, white", JSON.stringify(sw) === JSON.stringify(["amber", "blue", "emerald", "bordeaux", "violet", "mono"]));
+  ok("Palette is exactly orange, blue, emerald, bordeaux, violet, white", JSON.stringify(sw) === JSON.stringify(["orange", "blue", "emerald", "bordeaux", "violet", "mono"]));
   await page.click('[data-a="accent"][data-v="bordeaux"]'); await page.waitForTimeout(200);
   ok("Picking bordeaux applies it", (await page.evaluate(() => document.documentElement.dataset.accent)) === "bordeaux");
-  await page.click('[data-a="accent"][data-v="amber"]'); await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.waitForSelector('[data-a="start"]');
+  await page.click('[data-a="accent"][data-v="orange"]'); await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.waitForSelector('[data-a="start"]');
   await page.evaluate(async () => { const d = await import("./js/db.js"); const ps = await d.all("programs"); const ex = ps[0].days[ps[0].nextDay || 0].exercises; ex[1].group = "A"; ex[2].group = "A"; await d.put("programs", ps[0]); });
   await page.reload(); await page.waitForSelector('[data-a="start"]');
   await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
