@@ -57,8 +57,8 @@ try {
   ok("A short pull springs back", (await page.$$(".sheet")).length === 1);
   await page.click(".scrim", { position: { x: 10, y: 10 } }); await page.waitForTimeout(200);
   // --- superset marker: link icon + letter in the chip's lower-right corner
-  const ss = await page.$$eval("#strip button", bs => bs.filter(b => b.querySelector(".ss")).map(b => { const r = b.getBoundingClientRect(), q = b.querySelector(".ss").getBoundingClientRect(); return { rx: r.right - q.right, by: r.bottom - q.bottom, svg: !!b.querySelector(".ss svg"), letter: b.querySelector(".ss b").textContent }; }));
-  ok("Superset chips carry a link icon and their letter", ss.length >= 2 && ss.every(x => x.svg && /^[A-D]$/.test(x.letter)));
+  const ss = await page.$$eval("#strip button", bs => bs.filter(b => b.querySelector(".ss")).map(b => { const r = b.getBoundingClientRect(), q = b.querySelector(".ss").getBoundingClientRect(); return { rx: r.right - q.right, by: r.bottom - q.bottom, svg: !!b.querySelector(".ss .ssi"), letter: b.querySelector(".ss b").textContent }; }));
+  ok("Superset chips carry the logo mark and their letter", ss.length >= 2 && ss.every(x => x.svg && /^[A-D]$/.test(x.letter)));
   ok("…in the lower right corner", ss.every(x => x.rx < 14 && x.by < 8));
   // --- landscape stays usable
   await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400);
