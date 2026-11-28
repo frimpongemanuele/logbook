@@ -26,7 +26,7 @@ try {
   ok("An old 'orange' choice shows as amber", (await page.evaluate(() => document.documentElement.dataset.accent)) === "amber");
   await page.click('.tabbar [data-a="tab"][data-v="more"]'); await page.waitForSelector(".swatches");
   const sw = await page.$$eval(".swatches [data-a=accent]", b => b.map(x => x.dataset.v));
-  ok("Palette has amber + emerald, ocean, bordeaux, violet + the existing colours", ["amber", "emerald", "ocean", "bordeaux", "violet", "blue", "teal"].every(k => sw.includes(k)) && !sw.includes("orange"));
+  ok("Palette is exactly amber, blue, emerald, bordeaux, violet, white", JSON.stringify(sw) === JSON.stringify(["amber", "blue", "emerald", "bordeaux", "violet", "mono"]));
   await page.click('[data-a="accent"][data-v="bordeaux"]'); await page.waitForTimeout(200);
   ok("Picking bordeaux applies it", (await page.evaluate(() => document.documentElement.dataset.accent)) === "bordeaux");
   await page.click('[data-a="accent"][data-v="amber"]'); await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.waitForSelector('[data-a="start"]');

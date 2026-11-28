@@ -690,8 +690,8 @@ function swipeRow(inner, acts, lp = "") {
 }
 const header = (title, right = "") => `<header class="hdr"><button class="iconbtn" data-a="back" aria-label="${t("back")}">${I.back}</button><div class="hdr-t">${esc(title)}</div><div class="hdr-r">${right}</div></header>`;
 /* ---------------- theme ---------------- */
-const ACCENTS = ["amber", "emerald", "ocean", "bordeaux", "violet", "blue", "teal", "purple", "pink", "yellow", "mono"];
-const accentOf = () => { const a = A.settings.accent; return !a || a === "orange" ? "amber" : a; }; // the old orange became amber
+const ACCENTS = ["amber", "blue", "emerald", "bordeaux", "violet", "mono"];
+const accentOf = () => { const a = A.settings.accent; return ACCENTS.includes(a) ? a : "amber"; }; // old orange (and removed colours) show as amber
 const darkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyTheme() {
     const pref = A.settings.theme || "system";
