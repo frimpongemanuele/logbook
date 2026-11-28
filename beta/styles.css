@@ -1,7 +1,7 @@
 :root{
   --bg:#0f1012; --surface:#18191c; --surface2:#24262a; --line:#2e3136;
   --text:#f3f3f1; --muted:#a6aab1; --faint:#868b93;
-  --accent:#ff7a1a; --accent-ink:#1a0c00; --accent-soft:rgba(255,122,26,.14);
+  --accent:#f2a93b; --accent-ink:#1f1200; --accent-soft:rgba(242,169,59,.14);
   --done:#3fd68a; --done-soft:rgba(63,214,138,.13); --warn:#ffc94d; --danger:#ff6b6b;
   --r:14px; --tap:48px;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
@@ -10,7 +10,7 @@
 html[data-theme="light"]{
   --bg:#f4f4f2; --surface:#fff; --surface2:#ececea; --line:#dcdcd8;
   --text:#141414; --muted:#55585e; --faint:#686b71;
-  --accent:#c65300; --accent-ink:#fff; --accent-soft:rgba(198,83,0,.10);
+  --accent:#9c6521; --accent-ink:#fff; --accent-soft:rgba(156,101,33,.11);
   --done:#0d7f4a; --done-soft:rgba(13,127,74,.10); --warn:#8a5f00; --danger:#c62828;
   color-scheme:light;
 }
@@ -159,7 +159,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .menu button:last-child{border-bottom:0}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(var(--sab) + 120px);background:var(--text);color:var(--bg);border-radius:12px;padding:0 6px 0 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;z-index:30;font-weight:600;max-width:456px;margin:0 auto}
 .toast button{color:var(--accent);font-weight:700;min-height:44px;padding:0 12px}
-html:not([data-theme="light"]) .toast button{color:#c65300}
+html:not([data-theme="light"]) .toast button{color:#9c6521}
 html[data-theme="light"] .toast button{color:#ffb27a}
 /* v0.4: compact bars, drag to reorder, workout polish */
 .bar-card{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:var(--r);padding:6px 6px 6px 14px;margin-bottom:8px;min-height:56px}
@@ -248,7 +248,15 @@ button,.tabbar,.strip,.set,.badge{-webkit-user-select:none;user-select:none}
 .tour-body p{margin:0 0 8px;color:var(--muted);line-height:1.45}
 .tour-dots{display:flex;gap:5px} .tour-dots i{width:6px;height:6px;border-radius:3px;background:var(--surface2)} .tour-dots i.on{width:16px;background:var(--accent)}
 
-/* accent palettes — dark first, then light variants */
+/* accent palettes — dark first, then light variants (amber is the default, set on :root) */
+html[data-accent="emerald"]{--accent:#4fbf8e;--accent-ink:#00231a;--accent-soft:rgba(79,191,142,.15)}
+html[data-accent="ocean"]{--accent:#7595ff;--accent-ink:#0a1033;--accent-soft:rgba(117,149,255,.15)}
+html[data-accent="bordeaux"]{--accent:#e47593;--accent-ink:#2e0614;--accent-soft:rgba(228,117,147,.15)}
+html[data-accent="violet"]{--accent:#a58bf0;--accent-ink:#1a0a3a;--accent-soft:rgba(165,139,240,.15)}
+html[data-theme="light"][data-accent="emerald"]{--accent:#2d5e48;--accent-ink:#fff;--accent-soft:rgba(45,94,72,.10)}
+html[data-theme="light"][data-accent="ocean"]{--accent:#3a62e0;--accent-ink:#fff;--accent-soft:rgba(58,98,224,.10)}
+html[data-theme="light"][data-accent="bordeaux"]{--accent:#7a2540;--accent-ink:#fff;--accent-soft:rgba(122,37,64,.10)}
+html[data-theme="light"][data-accent="violet"]{--accent:#6a4fbe;--accent-ink:#fff;--accent-soft:rgba(106,79,190,.10)}
 html[data-accent="blue"]{--accent:#4da3ff;--accent-ink:#001a33;--accent-soft:rgba(77,163,255,.15)}
 html[data-accent="teal"]{--accent:#2dd4bf;--accent-ink:#00201c;--accent-soft:rgba(45,212,191,.14)}
 html[data-accent="purple"]{--accent:#b595ff;--accent-ink:#1a0a3a;--accent-soft:rgba(181,149,255,.15)}
@@ -268,7 +276,7 @@ html[data-cb="1"][data-theme="light"]{--done:#0072b2;--done-soft:rgba(0,114,178,
 .sw{width:44px;height:44px;border-radius:99px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
 .sw.on{border-color:var(--text)}
 .sw span{color:#111}
-.sw-orange{background:#ff7a1a}.sw-blue{background:#4da3ff}.sw-teal{background:#2dd4bf}.sw-purple{background:#b595ff}.sw-pink{background:#ff77b4}.sw-yellow{background:#ffd23f}.sw-mono{background:#e9e9e6}
+.sw-amber{background:#c98a2e}.sw-emerald{background:#2d6a4f}.sw-ocean{background:#3a62e0}.sw-bordeaux{background:#7a2540}.sw-violet{background:#6a4fbe}.sw-blue{background:#4da3ff}.sw-teal{background:#2dd4bf}.sw-purple{background:#b595ff}.sw-pink{background:#ff77b4}.sw-yellow{background:#ffd23f}.sw-mono{background:#e9e9e6}
 /* workout additions */
 .carry{opacity:.6}
 .notebtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;padding:8px 12px;border-radius:99px;background:var(--surface2);color:var(--muted);font-size:14px;font-weight:600;min-height:36px}

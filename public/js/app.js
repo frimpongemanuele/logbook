@@ -690,13 +690,14 @@ function swipeRow(inner, acts, lp = "") {
 }
 const header = (title, right = "") => `<header class="hdr"><button class="iconbtn" data-a="back" aria-label="${t("back")}">${I.back}</button><div class="hdr-t">${esc(title)}</div><div class="hdr-r">${right}</div></header>`;
 /* ---------------- theme ---------------- */
-const ACCENTS = ["orange", "blue", "teal", "purple", "pink", "yellow", "mono"];
+const ACCENTS = ["amber", "emerald", "ocean", "bordeaux", "violet", "blue", "teal", "purple", "pink", "yellow", "mono"];
+const accentOf = () => { const a = A.settings.accent; return !a || a === "orange" ? "amber" : a; }; // the old orange became amber
 const darkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyTheme() {
     const pref = A.settings.theme || "system";
     const resolved = pref === "system" ? (darkMq && darkMq.matches ? "dark" : "light") : pref;
     document.documentElement.dataset.theme = resolved;
-    document.documentElement.dataset.accent = A.settings.accent || "orange";
+    document.documentElement.dataset.accent = accentOf();
     document.documentElement.dataset.cb = A.settings.cbSafe ? "1" : "0";
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", resolved === "dark" ? "#0f1012" : "#f4f4f2"));
 }
@@ -1768,8 +1769,8 @@ function vMore() {
     <button class="btn ghost block" data-a="openFeedback">${t("sendFeedback")}</button>
     <button class="btn ghost block mt8" data-a="tourStart">${t("showTutorial")}</button>
     <h2>${t("language")}</h2><div class="seg"><button class="${L() === "en" ? "on" : ""}" data-a="lang" data-v="en">English</button><button class="${L() === "it" ? "on" : ""}" data-a="lang" data-v="it">Italiano</button></div>
-    <h2>${t("accentT")}</h2><div class="swatches" role="group" aria-label="${t("accentT")}">${ACCENTS.map(k => `<button class="sw sw-${k} ${(A.settings.accent || "orange") === k ? "on" : ""}" data-a="accent" data-v="${k}" aria-pressed="${(A.settings.accent || "orange") === k}" aria-label="${t("ac_" + k)}"><span>${(A.settings.accent || "orange") === k ? "✓" : ""}</span></button>`).join("")}</div>
-    <p class="sub small mt4">${t("ac_" + (A.settings.accent || "orange"))}</p>
+    <h2>${t("accentT")}</h2><div class="swatches" role="group" aria-label="${t("accentT")}">${ACCENTS.map(k => `<button class="sw sw-${k} ${accentOf() === k ? "on" : ""}" data-a="accent" data-v="${k}" aria-pressed="${accentOf() === k}" aria-label="${t("ac_" + k)}"><span>${accentOf() === k ? "✓" : ""}</span></button>`).join("")}</div>
+    <p class="sub small mt4">${t("ac_" + accentOf())}</p>
     <label class="toggle mt8"><input type="checkbox" ${A.settings.cbSafe ? "checked" : ""} data-a="cbSafe"> ${t("cbSafe")}</label><p class="faint small">${t("cbHelp")}</p>
     <h2>${t("restAlertT")}</h2>
     <label class="toggle"><input type="checkbox" ${A.settings.restVibrate !== false ? "checked" : ""} data-a="restVibrate"> ${t("restVibrate")}</label>
