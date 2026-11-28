@@ -58,7 +58,7 @@ const LOG = [
 ];
 const prog = buildProgram(LOG, now, "Test"); const hist = buildHistory(LOG, now, prog, lib);
 test("library: 101 exercises, all ids unique, EN + IT names", () => {
-  assert.equal(ex.length, 101); assert.equal(new Set(ex.map(e => e.id)).size, 99);
+  assert.equal(ex.length, 101); assert.equal(new Set(ex.map(e => e.id)).size, 101);
   assert.ok(ex.every(e => e.name.en && e.name.it && e.muscles.some(m => m.role === "primary")));
 });
 test("builder: days, exercises exist in library", () => {
