@@ -40,6 +40,7 @@ const ROWS: Row[] = [
   ["cablecurl", "Cable Curl", "Curl ai cavi", "", "cable", "elbow_flexion", "isolation", "external", 2.5, 90, "biceps", ""],
   ["preacher", "Preacher Curl", "Curl alla panca Scott", "Scott curl", "machine", "elbow_flexion", "isolation", "external", 2.5, 90, "biceps", ""],
   ["pd", "Triceps Pushdown", "Push down", "Pushdown|Pushdown cavo", "cable", "elbow_extension", "isolation", "external", 2.5, 90, "triceps", ""],
+  ["revgrippd", "Reverse-Grip Triceps Pushdown", "Pushdown tricipiti a presa inversa", "Reverse grip pushdown|Underhand pushdown|Pushdown presa inversa", "cable", "elbow_extension", "isolation", "external", 2.5, 90, "triceps", ""],
   ["ropepd", "Rope Pushdown", "Pushdown corda", "Pushdown with rope", "cable", "elbow_extension", "isolation", "external", 2.5, 90, "triceps", ""],
   ["ohext", "Overhead Cable Extension", "French press ai cavi", "Overhead triceps extension", "cable", "elbow_extension", "isolation", "external", 2.5, 90, "triceps", ""],
   ["skull", "Skull Crusher", "French press", "EZ bar extension|French press EZ", "barbell", "elbow_extension", "isolation", "external", 2.5, 90, "triceps", ""],
