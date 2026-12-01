@@ -139,7 +139,7 @@ try {
   const plansBefore = JSON.stringify((await dbAll("programs"))[0]);
   await page.click('[data-a="addToWorkout"]'); await page.waitForSelector(".search");
   await page.fill(".search", "Treadmill"); await page.waitForTimeout(250);
-  await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".ex-name");
+  await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".menu"); await page.click('.menu button:has-text("Only this workout")'); await page.waitForSelector(".ex-name");
   ok("Treadmill added to the workout", (await page.textContent(".ex-name")).includes("Treadmill"));
   ok("Treadmill sets have minutes, speed and incline columns", JSON.stringify(await page.$$eval(".sets-head .c", e => e.map(x => x.textContent.trim()))) === JSON.stringify(["Min", "km/h", "Incl. %"]));
   const setNum = async (f, digits) => { await page.locator(`.set:nth-of-type(1) [data-f="${f}"], [data-a="wNum"][data-f="${f}"][data-v="0"]`).first().click(); await page.waitForSelector(".keys");

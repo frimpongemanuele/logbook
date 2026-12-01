@@ -145,6 +145,14 @@ const en: Record<string, string> = {
   pushTestTitle: "JimLogs test", pushTestBody: "Alerts are working.", pushTestSent: "Test sent — it can take a few seconds",
   exportAll: "Export everything (readable, with notes)", exportAllHelp: "Programs, every workout and all notes in one text file.",
 
+  trendUp: "Volume up vs the previous workout", trendDown: "Volume down vs the previous workout", trendSame: "No change vs the previous workout",
+  awTitle: "Add {x}", awThis: "Only this workout", awFuture: "This workout and future {d} workouts", awDone: "Added to {d}",
+  sgNotInPlan: "Noted. This exercise isn't in your plan, so add it there to use the new weight.",
+  rwOnly: "Remove from this workout only", rwBoth: "Remove from this workout and the plan ({d})",
+  ovTitle: "Overall progress", ovStrength: "Strength", ovVolume: "Volume",
+  ovHelpStr: "Strength index: 100 is where each lift started. It follows your estimated 1RM across all exercises.", ovHelpVol: "Weekly total of weight × reps across all exercises.",
+  ovSinceStr: "over the last {n} weeks", ovRecentVol: "last {n} weeks vs the {n} before",
+  greetMorning: "Good morning", greetAfternoon: "Good afternoon", greetEvening: "Good evening", welcomeBack: "Welcome back. Here's how your training is going.", todayWorkout: "Today's workout",
 };
 
 const it: Record<string, string> = {
@@ -291,6 +299,14 @@ const it: Record<string, string> = {
   pushTestTitle: "Prova JimLogs", pushTestBody: "Gli avvisi funzionano.", pushTestSent: "Prova inviata — può servire qualche secondo",
   exportAll: "Esporta tutto (leggibile, con note)", exportAllHelp: "Programmi, ogni allenamento e tutte le note in un file di testo.",
 
+  trendUp: "Volume in aumento rispetto all'allenamento precedente", trendDown: "Volume in calo rispetto all'allenamento precedente", trendSame: "Nessuna variazione rispetto all'allenamento precedente",
+  awTitle: "Aggiungi {x}", awThis: "Solo questo allenamento", awFuture: "Questo e i prossimi allenamenti {d}", awDone: "Aggiunto a {d}",
+  sgNotInPlan: "Annotato. Questo esercizio non è nella scheda: aggiungilo per usare il nuovo peso.",
+  rwOnly: "Rimuovi solo da questo allenamento", rwBoth: "Rimuovi da questo allenamento e dalla scheda ({d})",
+  ovTitle: "Progressi complessivi", ovStrength: "Forza", ovVolume: "Volume",
+  ovHelpStr: "Indice di forza: 100 è il punto di partenza di ogni esercizio. Segue il tuo 1RM stimato su tutti gli esercizi.", ovHelpVol: "Totale settimanale di peso × ripetizioni su tutti gli esercizi.",
+  ovSinceStr: "nelle ultime {n} settimane", ovRecentVol: "ultime {n} settimane rispetto alle {n} precedenti",
+  greetMorning: "Buongiorno", greetAfternoon: "Buon pomeriggio", greetEvening: "Buonasera", welcomeBack: "Bentornato. Ecco come sta andando l'allenamento.", todayWorkout: "Allenamento di oggi",
 };
 
 const DICT: Record<Lang, Record<string, string>> = { en, it };

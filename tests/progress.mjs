@@ -1,0 +1,77 @@
+// History trend arrows, landing page progress, add-exercise prompt, suggestions for added exercises, order-sheet delete, yellow, one-file backup. Run: node tests/progress.mjs
+import { createRequire } from "module"; import { execSync, spawn } from "child_process";
+const require = createRequire(import.meta.url);
+const { chromium } = require(execSync("npm root -g").toString().trim() + "/playwright");
+const srv = spawn("python3", ["-m", "http.server", "8768", "-d", process.env.SITE || "beta"], { stdio: "ignore" });
+await new Promise(r => setTimeout(r, 800));
+const STARTER = process.env.STARTER || "../private/logbook-starter-backup.json";
+const results = []; const ok = (n, c) => results.push([c ? "PASS" : "FAIL", n]);
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "en-GB" });
+const page = await ctx.newPage(); const errors = []; page.on("pageerror", e => errors.push(e.message));
+await page.addInitScript(() => { window.__share = []; navigator.canShare = () => true; navigator.share = async (d) => { window.__share.push(Object.keys(d)); }; });
+const dbAll = (store) => page.evaluate(async s => (await (await import("./js/db.js")).all(s)), store);
+try {
+  await page.goto("http://localhost:8768/"); await page.waitForSelector(".tour-card"); await page.click('.tour [data-a="tourEnd"]'); await page.waitForSelector(".tour", { state: "detached" }); await page.waitForTimeout(300);
+  await page.setInputFiles('[data-in="impFile"]', STARTER); await page.waitForSelector("h1:has-text('Push')"); await page.waitForTimeout(400);
+  // dated copies of one workout: A (base), B (+5 kg), C (−5 kg), D (same as C)
+  await page.evaluate(async () => {
+    const d = await import("./js/db.js"); const base = (await d.all("sessions")).find(x => x.status === "completed");
+    const day = 864e5, mk = (id, ago, delta) => { const c = JSON.parse(JSON.stringify(base)); c.id = id; c.dateUnknown = false; c.startedAt = Date.now() - ago * day; c.endedAt = c.startedAt + 36e5; c.suggestions = []; c.exercises.forEach(e => e.sets.forEach(s => { if (s.load) s.load += delta; })); return c; };
+    for (const c of [mk("tA", 9, 0), mk("tB", 6, 5), mk("tC", 3, -5), mk("tD", 1, -5)]) { c.dayId = base.dayId; c.dayName = base.dayName; await d.put("sessions", c); }
+  });
+  await page.reload(); await page.waitForSelector(".greet");
+  ok("Landing page greets and shows the overall progress chart", (await page.textContent(".greet")).match(/Good (morning|afternoon|evening)/) && (await page.$$(".card svg.chart")).length === 1);
+  await page.click('[data-a="todayM"][data-v="vol"]'); await page.waitForTimeout(250);
+  ok("…which can switch to weekly volume", (await page.$$('.seg button.on[data-v="vol"]')).length === 1 && (await page.$$("svg.chart")).length === 1);
+  ok("…and the usual workout of the day is still there", (await page.$$('[data-a="start"]')).length === 1);
+  await page.click('.tabbar [data-a="tab"][data-v="history"]'); await page.waitForSelector(".swipe");
+  const trends = await page.$$eval(".swipe", rows => rows.map(r => ({ id: r.querySelector("[data-id]")?.dataset.id, cls: r.querySelector(".trend")?.className.replace("trend ", ""), txt: r.querySelector(".rowbtn .r")?.textContent })));
+  const by = Object.fromEntries(trends.map(x => [x.id, x]));
+  ok("Newer workout with more volume shows a green up arrow", by.tB?.cls === "up");
+  ok("…less volume shows a red down arrow", by.tC?.cls === "down");
+  ok("…same volume shows a dash, and so does a first workout", by.tD?.cls === "none" && by.tA?.cls === "none");
+  ok("History rows no longer show the kg total", trends.every(x => !/kg/.test(x.txt || "")) && /sets/.test(by.tB.txt));
+  // --- add an exercise during a workout
+  await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
+  const planBefore = (await dbAll("programs"))[0].days.reduce((a, d) => a + d.exercises.length, 0);
+  await page.click('[data-a="addToWorkout"]'); await page.waitForSelector(".search"); await page.fill(".search", "Cable Fly"); await page.waitForTimeout(250);
+  await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".menu");
+  ok("Adding an exercise asks: only this workout, or future ones too", (await page.$$(".menu button")).length === 2 && /future/.test(await page.textContent(".menu")));
+  await page.click('.menu button:has-text("Only this workout")'); await page.waitForTimeout(250);
+  ok("'Only this workout' leaves the plan alone", (await dbAll("programs"))[0].days.reduce((a, d) => a + d.exercises.length, 0) === planBefore);
+  await page.click('[data-a="addToWorkout"]'); await page.waitForSelector(".search"); await page.fill(".search", "Face Pull"); await page.waitForTimeout(250);
+  await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".menu"); await page.click('.menu button:has-text("future")'); await page.waitForTimeout(300);
+  const progs = await dbAll("programs"); const day = progs[0].days.find(d => d.exercises.some(e => e.exId === "ex_facepull"));
+  ok("'Future workouts too' adds it to this split day in the plan", !!day && planBefore + 1 === progs[0].days.reduce((a, d) => a + d.exercises.length, 0));
+  // --- log sets on both added exercises, then finish: they must appear in the review
+  const names = await page.$$eval("#strip button[data-a=goto]", b => b.length);
+  for (const idx of [names - 2, names - 1]) {
+    await page.click(`#strip button[data-v="${idx}"]`); await page.waitForTimeout(150);
+    const n = await page.$$eval('.set [data-a="check"]', b => b.length);
+    for (let i = 0; i < n; i++) { await page.locator('.set:not(.done) [data-a="check"]').first().click(); await page.waitForTimeout(80); }
+  }
+  await page.click('[data-a="askFinish"]'); await page.waitForSelector('[data-a="confirmOk"]'); await page.click('[data-a="confirmOk"]'); await page.waitForSelector(".stats", { timeout: 8000 }).catch(async () => { console.log("NO SUMMARY", await page.evaluate(() => document.body.innerText.slice(0, 400))); });
+  const sug = await page.$$eval(".card .faint.small", els => els.map(e => e.textContent.trim()));
+  ok("The review offers a suggestion for the exercise added to this workout only", sug.some(x => /Cable Fly/i.test(x)));
+  ok("…and for the one added to the plan", sug.some(x => /Face Pull/i.test(x)));
+  // --- delete from the exercise order sheet
+  await page.click('[data-a="tab"][data-v="today"]'); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
+  const before = await page.$$eval("#strip button[data-a=goto]", b => b.length);
+  await page.click('[data-a="wkList"]'); await page.waitForSelector(".sheet [data-a=orderDel]");
+  await page.locator('[data-a="orderDel"]').nth(1).click(); await page.waitForSelector(".menu");
+  ok("Order sheet: deleting a planned exercise asks this workout / workout and plan", (await page.$$(".menu button")).length === 2);
+  await page.click('.menu button:has-text("this workout only")'); await page.waitForSelector('[data-a="confirmOk"]'); await page.click('[data-a="confirmOk"]'); await page.waitForTimeout(300);
+  ok("…and the exercise is gone from the workout", (await page.$$eval("#strip button[data-a=goto]", b => b.length)) === before - 1);
+  // --- yellow accent and one-file backup
+  await page.click('.wk-top [data-a="tab"][data-v="today"]').catch(() => {}); await page.click('.tabbar [data-a="tab"][data-v="more"]'); await page.waitForSelector(".swatches");
+  const sw = await page.$$eval(".swatches [data-a=accent]", b => b.map(x => x.dataset.v));
+  ok("Yellow is back in the colour choices", sw.join() === "orange,blue,emerald,bordeaux,violet,yellow,mono");
+  await page.click('[data-a="exportJson"]'); await page.waitForTimeout(400);
+  const shared = await page.evaluate(() => window.__share);
+  ok("Backup shares only the file (no extra title/text)", shared.length === 1 && shared[0].join() === "files");
+  ok("No page errors", errors.length === 0);
+} catch (e) { ok("exception: " + e.message.split("\n")[0], false); }
+await browser.close(); srv.kill();
+for (const r of results) console.log(r[0].padEnd(5), r[1]);
+process.exit(results.some(r => r[0] === "FAIL") ? 1 : 0);

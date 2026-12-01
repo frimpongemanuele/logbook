@@ -26,7 +26,7 @@ try {
   ok("A removed colour shows as orange", (await page.evaluate(() => document.documentElement.dataset.accent)) === "orange");
   await page.click('.tabbar [data-a="tab"][data-v="more"]'); await page.waitForSelector(".swatches");
   const sw = await page.$$eval(".swatches [data-a=accent]", b => b.map(x => x.dataset.v));
-  ok("Palette is exactly orange, blue, emerald, bordeaux, violet, white", JSON.stringify(sw) === JSON.stringify(["orange", "blue", "emerald", "bordeaux", "violet", "mono"]));
+  ok("Palette is exactly orange, blue, emerald, bordeaux, violet, yellow, white", JSON.stringify(sw) === JSON.stringify(["orange", "blue", "emerald", "bordeaux", "violet", "yellow", "mono"]));
   await page.click('[data-a="accent"][data-v="bordeaux"]'); await page.waitForTimeout(200);
   ok("Picking bordeaux applies it", (await page.evaluate(() => document.documentElement.dataset.accent)) === "bordeaux");
   await page.click('[data-a="accent"][data-v="orange"]'); await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.waitForSelector('[data-a="start"]');

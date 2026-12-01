@@ -111,7 +111,7 @@ try {
   await shot("06-substitute");
   // cardio: add Jump Rope (reps only) and Treadmill (minutes)
   for (const q of ["jump rope", "treadmill"]) {
-    await page.click('[data-a="addToWorkout"]'); await page.fill(".search", q); await page.click('[data-a="picked"]'); await page.waitForSelector(".ex-name");
+    await page.click('[data-a="addToWorkout"]'); await page.fill(".search", q); await page.click('[data-a="picked"]'); await page.waitForSelector(".menu"); await page.click('.menu button:has-text("Only this workout")'); await page.waitForSelector(".ex-name");
   }
   ok("Treadmill row shows minutes, speed and incline — no kg/RIR", (await page.$$eval(".set", els => els[0].querySelectorAll(".cell").length)) === 3 && (await page.textContent(".sets-head")).includes("km/h"));
   await page.click('#strip button:has-text("Jump Rope")'); await page.waitForTimeout(100);
@@ -190,10 +190,10 @@ try {
   await swipe(".libcard .swipe-in", -140); await page.click(".swipe.open .swipe-del"); await page.waitForTimeout(250);
   ok("Swipe-delete an unused exercise", !(await page.$('.libcard [data-a="openExercise"]')));
   await page.fill(".search", "triceps pushdown"); await page.waitForTimeout(150);
-  await page.click('[data-a="openExercise"]'); await page.click('[data-a="exEdit"]'); await page.click('.menu .danger');
+  await page.evaluate(() => [...document.querySelectorAll('[data-a="openExercise"]')].find(b => /^Triceps Pushdown/.test(b.textContent.trim())).click()); await page.click('[data-a="exEdit"]'); await page.click('.menu .danger');
   ok("Deleting a used exercise asks first (in your programs)", (await page.textContent(".sheet")).includes("in 1 place"));
   await page.click('[data-a="confirmOk"]'); await page.waitForTimeout(250);
-  ok("Deleted exercise leaves the library", (await page.textContent("h1")) === "Library" && !(await page.$('[data-a="openExercise"]')));
+  ok("Deleted exercise leaves the library", (await page.textContent("h1")) === "Library" && !(await page.$$eval('[data-a="openExercise"]', b => b.some(x => /^Triceps Pushdown/.test(x.textContent.trim())))));
   await page.click('[data-a="undo"]'); await page.waitForTimeout(250);
   await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
   ok("Undo puts it back in the program day", (await page.textContent(".scroll")).includes("Triceps Pushdown"));

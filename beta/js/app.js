@@ -567,12 +567,27 @@ function templatesFromSets(e, old) {
     });
 }
 /** Take an exercise out of the running workout only; the plan is left alone. Undo puts it back. */
-function removeFromWorkout(s, e) {
+/** Order sheet: drop an exercise from this workout, or from the plan too when it belongs to it. */
+function orderRemove(s, e) {
+    const r = planOf(e);
+    if (!r)
+        return removeFromWorkout(s, e);
+    menu(t("rwTitle"), [
+        { label: t("rwOnly"), danger: true, on: () => removeFromWorkout(s, e) },
+        { label: t("rwBoth", { d: nm(r.d.name) }), danger: true, on: () => removeFromWorkout(s, e, true) },
+    ]);
+}
+function removeFromWorkout(s, e, fromPlan = false) {
     const logged = e.sets.filter((x) => x.done).length;
     confirmSheet(t("rwTitle"), logged ? t("rwBodyLogged", { x: nm(e.name), n: logged }) : t("rwBody", { x: nm(e.name) }), t("delete"), true, async () => {
         const idx = s.exercises.indexOf(e);
         if (idx < 0)
             return;
+        const pr = fromPlan ? planOf(e) : null, ppos = pr ? pr.d.exercises.indexOf(pr.pe) : -1;
+        if (pr && ppos >= 0) {
+            pr.d.exercises.splice(ppos, 1);
+            await saveProgram(pr.p);
+        }
         s.exercises.splice(idx, 1);
         const lone = e.group ? s.exercises.filter((x) => x.group === e.group) : [];
         const loneOld = lone.length === 1 ? lone[0].group : null;
@@ -581,7 +596,10 @@ function removeFromWorkout(s, e) {
         const oldIdx = s.idx;
         s.idx = Math.max(0, Math.min(idx, s.exercises.length - 1));
         await saveSession(s);
-        toast(t("rwDone"), async () => { s.exercises.splice(idx, 0, e); if (loneOld)
+        toast(t("rwDone"), async () => { if (pr && ppos >= 0) {
+            pr.d.exercises.splice(ppos, 0, pr.pe);
+            await saveProgram(pr.p);
+        } s.exercises.splice(idx, 0, e); if (loneOld)
             lone[0].group = loneOld; s.idx = oldIdx; await saveSession(s); render(); });
     });
 }
@@ -690,7 +708,7 @@ function swipeRow(inner, acts, lp = "") {
 }
 const header = (title, right = "") => `<header class="hdr"><button class="iconbtn" data-a="back" aria-label="${t("back")}">${I.back}</button><div class="hdr-t">${esc(title)}</div><div class="hdr-r">${right}</div></header>`;
 /* ---------------- theme ---------------- */
-const ACCENTS = ["orange", "blue", "emerald", "bordeaux", "violet", "mono"];
+const ACCENTS = ["orange", "blue", "emerald", "bordeaux", "violet", "yellow", "mono"];
 const accentOf = () => { const a = A.settings.accent; return ACCENTS.includes(a) ? a : "orange"; }; // removed colours (and amber) show as orange
 const darkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyTheme() {
@@ -752,6 +770,76 @@ function render() {
     if (A.tour)
         requestAnimationFrame(placeTour);
 }
+/* ---------------- Overall progress (landing page) ---------------- */
+const nextWeek = (ts) => { const d = new Date(ts); d.setDate(d.getDate() + 7); return d.getTime(); };
+const weekStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+/** Weekly points over all exercises: "str" = strength index (100 = where each lift started, mean of every lift's best est. 1RM), "vol" = weekly volume load. */
+function overallSeries(kind, weeks = 16) {
+    const list = completed().filter((x) => !x.dateUnknown).sort((a, b) => a.startedAt - b.startedAt);
+    if (!list.length)
+        return [];
+    const byWeek = new Map();
+    for (const x of list) {
+        const w = weekStart(x.startedAt);
+        (byWeek.get(w) || byWeek.set(w, []).get(w)).push(x);
+    }
+    const base = new Map(), ratio = new Map(), pts = [];
+    for (let w = weekStart(list[0].startedAt); w <= weekStart(now()); w = nextWeek(w)) {
+        const ss = byWeek.get(w) || [];
+        if (kind === "vol") {
+            pts.push({ v: ss.reduce((a, x) => a + sessionStats(x).vol, 0), s: { startedAt: w } });
+            continue;
+        }
+        const best = new Map();
+        for (const x of ss)
+            for (const e of x.exercises) {
+                if (e.skipped || trackOf(e.exId) !== "wr")
+                    continue;
+                let b = 0;
+                for (const st of e.sets)
+                    if (st.done && isWork(st)) {
+                        const v = e1rm(st.load, st.reps, st.rir ?? null);
+                        if (v && v > b)
+                            b = v;
+                    }
+                if (!b)
+                    continue;
+                if (!base.has(e.exId))
+                    base.set(e.exId, b);
+                best.set(e.exId, Math.max(best.get(e.exId) || 0, b / base.get(e.exId)));
+            }
+        best.forEach((v, k) => ratio.set(k, v));
+        if (ratio.size)
+            pts.push({ v: (100 * [...ratio.values()].reduce((a, b) => a + b, 0)) / ratio.size, s: { startedAt: w } });
+    }
+    // the running week is incomplete: leave it out of the volume chart so it does not look like a drop
+    if (kind === "vol" && pts.length > 3)
+        pts.pop();
+    return pts.slice(-weeks);
+}
+function overallDelta(pts, kind) {
+    if (pts.length < 2)
+        return "";
+    const n = pts.length, k = Math.min(4, Math.floor(n / 2));
+    const mean = (a) => a.reduce((x, y) => x + y.v, 0) / a.length;
+    const a = kind === "str" ? pts[0].v : mean(pts.slice(n - 2 * k, n - k)), b = kind === "str" ? pts[n - 1].v : mean(pts.slice(n - k));
+    const pct = a ? ((b - a) / a) * 100 : 0, up = pct > 0.05, down = pct < -0.05, sign = up ? "+" : down ? "−" : "±";
+    return `<div class="delta ${up ? "up" : down ? "down" : ""} num"><b>${sign}${Math.abs(pct).toFixed(1)}%</b> <span>${kind === "str" ? t("ovSinceStr", { n }) : t("ovRecentVol", { n: k })}</span></div>`;
+}
+function vProgress() {
+    if (!completed().some((x) => !x.dateUnknown))
+        return "";
+    const kind = A.todayM === "vol" ? "vol" : "str";
+    const pts = overallSeries(kind);
+    return `<div class="card"><div class="row spread"><b>${t("ovTitle")}</b></div>
+    <div class="seg mt8"><button class="${kind === "str" ? "on" : ""}" data-a="todayM" data-v="str">${t("ovStrength")}</button><button class="${kind === "vol" ? "on" : ""}" data-a="todayM" data-v="vol">${t("ovVolume")}</button></div>
+    <div class="mt8">${overallDelta(pts, kind)}${lineChart(pts, kind === "str" ? "idx" : "vol")}</div>
+    <p class="faint small">${t(kind === "str" ? "ovHelpStr" : "ovHelpVol")}</p></div>`;
+}
+function greeting() {
+    const h = new Date().getHours();
+    return t(h < 12 ? "greetMorning" : h < 18 ? "greetAfternoon" : "greetEvening");
+}
 /* ---------------- Today ---------------- */
 function vToday() {
     const s = activeSession();
@@ -776,6 +864,7 @@ function vToday() {
     const day = p.days[di];
     if (!day)
         return h + `<h1>${esc(p.name)}</h1><p class="sub">${t("noProgram")}</p></div>`;
+    h += `<div class="greet">${greeting()}</div><p class="sub">${t("welcomeBack")}</p>${vProgress()}<h2>${t("todayWorkout")}</h2>`;
     const nSets = day.exercises.reduce((a, e) => a + e.sets.filter(isWork).length, 0);
     h += `<div class="sub">${isBeta ? `<span class="pill betapill">BETA</span> ` : ""}${t("next")} · ${t("dayOf", { a: di + 1, b: p.days.length })}</div><h1>${esc(nm(day.name))}</h1>
     <div class="sub">${day.exercises.length} ${t("exercises")} · ${nSets} ${t("workSets").toLowerCase()}</div>`;
@@ -928,10 +1017,10 @@ async function finishSession(s) {
     s.status = "completed";
     s.endedAt = now();
     s.rest = null;
-    s.suggestions = s.exercises.filter((e) => !e.skipped && e.peId && trackOf(e.exId) === "wr").map((e) => {
+    s.suggestions = s.exercises.filter((e) => !e.skipped && trackOf(e.exId) === "wr").map((e) => {
         const ex = exById(e.exId);
         const g = suggest(e.sets, ex?.inc ?? 2.5);
-        return g ? { peId: e.peId, exId: e.exId, substituted: e.exId !== e.plannedExId, ...g, status: "pending" } : null;
+        return g ? { peId: e.peId || null, exId: e.exId, substituted: e.exId !== e.plannedExId, ...g, status: "pending" } : null;
     }).filter(Boolean);
     await saveSession(s);
     const p = A.programs.find((x) => x.id === s.programId);
@@ -1009,21 +1098,45 @@ async function applySuggestion(s, i, status) {
     const g = s.suggestions[i];
     g.status = status;
     if ((status === "accepted" || status === "modified") && g.kind === "up" && !g.substituted) {
+        let hit = false;
         for (const p of A.programs)
             for (const d of p.days)
                 for (const pe of d.exercises) {
-                    if (pe.id !== g.peId)
+                    // planned exercises match by id; ones added during the workout match by exercise within the same split day
+                    const mine = g.peId ? pe.id === g.peId : (p.id === s.programId && d.id === s.dayId && pe.exId === g.exId);
+                    if (!mine)
                         continue;
                     const work = pe.sets.filter(isWork);
                     work.forEach((tp, k) => { if (g.loads[k] != null)
                         tp.load = g.loads[k]; });
                     await saveProgram(p);
+                    hit = true;
                     toast(t("appliedTo", { d: nm(d.name) }));
                 }
+        if (!hit)
+            toast(t("sgNotInPlan"));
     }
     await saveSession(s);
 }
 /* ---------------- History ---------------- */
+/** Volume vs the previous workout of the same day: green up-arrow, red down-arrow, or a dash. */
+const TREND = { up: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>' };
+function trendOf(s) {
+    if (s.dateUnknown)
+        return null;
+    const prev = completed().find((x) => x.id !== s.id && !x.dateUnknown && x.startedAt < s.startedAt && ((x.dayId && x.dayId === s.dayId) || nm(x.dayName) === nm(s.dayName)));
+    if (!prev)
+        return null;
+    const a = Math.round(sessionStats(s).vol), b = Math.round(sessionStats(prev).vol);
+    return a > b ? "up" : a < b ? "down" : "same";
+}
+function trendIcon(s) {
+    const k = trendOf(s);
+    if (k === "up" || k === "down")
+        return `<span class="trend ${k}" role="img" aria-label="${t(k === "up" ? "trendUp" : "trendDown")}">${TREND[k]}</span>`;
+    return `<span class="trend none" aria-label="${t("trendSame")}">–</span>`;
+}
 function vHistory() {
     const list = completed();
     const c = A.cal || (A.cal = { y: new Date().getFullYear(), m: new Date().getMonth() });
@@ -1065,7 +1178,7 @@ function vHistory() {
         h += `<p class="sub">${t("noSessions")}</p>`;
     h += list.map((s) => {
         const st = sessionStats(s);
-        return swipeRow(`<button class="card rowbtn" data-a="openSession" data-id="${s.id}"><span><b>${esc(nm(s.dayName))}</b><span class="sub block">${sessionDate(s)}${s.dateUnknown ? "" : " · " + clock(elapsed(s))}</span></span><span class="muted num small r">${st.sets} ${t("sets").toLowerCase()}<br>${Math.round(st.vol).toLocaleString(locale())} kg</span></button>`, `data-a="swipeDelSession" data-id="${s.id}"`, `session:${s.id}`);
+        return swipeRow(`<button class="card rowbtn" data-a="openSession" data-id="${s.id}"><span><b>${esc(nm(s.dayName))}</b><span class="sub block">${sessionDate(s)}${s.dateUnknown ? "" : " · " + clock(elapsed(s))}</span></span><span class="muted num small r">${st.sets} ${t("sets").toLowerCase()}<br>${trendIcon(s)}</span></button>`, `data-a="swipeDelSession" data-id="${s.id}"`, `session:${s.id}`);
     }).join("");
     if (list.length)
         h += `<p class="faint small c">${t("swipeTip")}</p>`;
@@ -1224,7 +1337,7 @@ function seriesFor(exId, m) {
         return v == null ? null : { v, s: h.s };
     }).filter(Boolean);
 }
-const metricUnit = (m) => (m === "e1rm" || m === "top" || m === "vol" ? "kg" : m === "mins" ? "min" : t("reps").toLowerCase());
+const metricUnit = (m) => (m === "idx" ? "" : m === "e1rm" || m === "top" || m === "vol" ? "kg" : m === "mins" ? "min" : t("reps").toLowerCase());
 function lineChart(pts, m) {
     if (pts.length < 2)
         return `<p class="sub small">${t("needTwo")}</p>`;
@@ -1234,7 +1347,7 @@ function lineChart(pts, m) {
     const X = (i) => L + (i * (W - L - R)) / (pts.length - 1), Y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
     const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
     const area = `${X(0).toFixed(1)},${H - B} ${line} ${X(pts.length - 1).toFixed(1)},${H - B}`;
-    const u = metricUnit(m), r = (v) => (m === "e1rm" || m === "vol" ? Math.round(v) : fmt(v));
+    const u = metricUnit(m), r = (v) => (m === "idx" ? (Math.round(v * 10) / 10).toFixed(1) : m === "e1rm" || m === "vol" ? Math.round(v) : fmt(v));
     const lbl = (p) => (p.s.dateUnknown ? "" : dstr(p.s.startedAt, { day: "numeric", month: "short" }));
     return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${pts.map(p => r(p.v)).join(", ")} ${u}">
     <line x1="${L}" x2="${W - R}" y1="${Y(mx)}" y2="${Y(mx)}" class="grid"/><line x1="${L}" x2="${W - R}" y1="${Y(mn)}" y2="${Y(mn)}" class="grid"/>
@@ -1859,7 +1972,7 @@ function vSheet() {
         const s = activeSession();
         inner = `<h3>${t("reorder")}</h3><p class="sub small">${t("dragTip")}</p><div class="sortable mt8" data-sort="wk">${s.exercises.map((x, i) => {
             const dn = x.sets.filter((y) => y.done).length;
-            return `<div class="sort-item orow ${i === s.idx ? "cur" : ""}"><button class="flex1 tl" data-a="gotoClose" data-v="${i}"><b class="${x.skipped ? "strike" : ""}">${x.group ? esc(x.group) + " · " : ""}${esc(nm(x.name))}</b><span class="sub small block num">${dn}/${x.sets.length} ${t("sets").toLowerCase()}${x.skipped ? " · " + t("skip") : ""}</span></button><button class="handle" data-handle aria-label="${t("dragHint")}">${I.grip}</button></div>`;
+            return `<div class="sort-item orow ${i === s.idx ? "cur" : ""}"><button class="flex1 tl" data-a="gotoClose" data-v="${i}"><b class="${x.skipped ? "strike" : ""}">${x.group ? esc(x.group) + " · " : ""}${esc(nm(x.name))}</b><span class="sub small block num">${dn}/${x.sets.length} ${t("sets").toLowerCase()}${x.skipped ? " · " + t("skip") : ""}</span></button><button class="iconbtn" data-a="orderDel" data-v="${i}" aria-label="${t("delete")}">${I.x}</button><button class="handle" data-handle aria-label="${t("dragHint")}">${I.grip}</button></div>`;
         }).join("")}</div><button class="btn ghost block mt8" data-a="addToWorkout">+ ${t("addExercise")}</button>`;
     }
     else if (sh.kind === "text") {
@@ -1881,7 +1994,7 @@ async function shareFile(name, mime, text) {
     const nav = navigator;
     if (nav.canShare && nav.canShare({ files: [file] })) {
         try {
-            await nav.share({ files: [file], title: name });
+            await nav.share({ files: [file] });
             return true;
         }
         catch (e) {
@@ -2229,9 +2342,18 @@ app.addEventListener("click", async (ev) => {
                 });
                 return;
             }
+            case "todayM":
+                A.todayM = v;
+                break;
             case "setMenu":
                 setMenu(s, +v);
                 return;
+            case "orderDel": {
+                const e = s.exercises[+v];
+                if (e)
+                    orderRemove(s, e);
+                return;
+            }
             case "swipeDelSet": {
                 closeSwipes();
                 await removeSet(s, +v);
@@ -3009,6 +3131,19 @@ async function picked(ctx, exId) {
         s.idx = s.exercises.length - 1;
         await saveSession(s);
         back();
+        const pd = planDay(s);
+        if (pd)
+            menu(t("awTitle", { x: nm(se.name) }), [
+                { label: t("awThis"), on: () => { } },
+                { label: t("awFuture", { d: nm(pd.d.name) }), on: async () => {
+                        const npe = { id: uid(), exId, group: null, optional: false, rest: null, notes: "", scheme: "straight", sets: defaultTemplates(trackOf(exId)) };
+                        pd.d.exercises.push(npe);
+                        await saveProgram(pd.p);
+                        se.peId = npe.id;
+                        await saveSession(s);
+                        toast(t("awDone", { d: nm(pd.d.name) }));
+                    } },
+            ]);
         return;
     }
     if (ctx.mode === "substitute" && s) {
