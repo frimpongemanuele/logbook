@@ -228,7 +228,7 @@ try {
   ok("Archived program deleted", !(await page.textContent(".scroll")).includes("Test plan"));
   await page.click('[data-a="tab"][data-v="more"]');
   ok("More lists deleted programs", (await page.textContent(".scroll")).includes("Deleted programs"));
-  await page.click('[data-a="progPurge"]'); await page.click('[data-a="confirmOk"]'); await page.waitForTimeout(250);
+  await page.click('[data-a="toggleBin"][data-v="prog"]'); await page.click('[data-a="progPurge"]'); await page.click('[data-a="confirmOk"]'); await page.waitForTimeout(250);
   ok("Delete permanently", !(await page.textContent(".scroll")).includes("Deleted programs"));
   // long-press a History row
   await page.click('[data-a="tab"][data-v="history"]');
@@ -242,7 +242,7 @@ try {
   ok("Unilateral filter lists single-arm / single-leg moves", uni.includes("Single-Leg Press") && uni.includes("Single-Arm Cable Row") && !uni.includes("Bench Press"));
   await page.click('[data-a="libMuscle"][data-v=""]');
   await page.click('[data-a="tab"][data-v="more"]');
-  ok("More lists deleted exercises with Restore", (await page.textContent(".scroll")).includes("Deleted exercises") && (await page.textContent(".scroll")).includes("Plank"));
+  await page.click('[data-a="toggleBin"][data-v="ex"]'); ok("More lists deleted exercises with Restore", (await page.textContent(".scroll")).includes("Deleted exercises") && (await page.textContent(".scroll")).includes("Plank"));
   await page.click('[data-a="restoreEx"]'); await page.waitForTimeout(200);
   ok("Restore deleted exercise", !(await page.textContent(".scroll")).includes("Deleted exercises"));
   ok("No zoom: viewport locked + touch-action manipulation", (await page.getAttribute('meta[name="viewport"]', "content")).includes("user-scalable=no") && (await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)) === "manipulation");

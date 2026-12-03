@@ -1370,6 +1370,14 @@ async function copyLiveIntoBeta() {
 }
 
 /* ---------------- More ---------------- */
+const BIN_MAX = 5;
+function bin(key: string, title: string, items: Any[], row: (x: Any) => string) {
+  if (!items.length) return "";
+  const open = !!(A.binOpen || {})[key], all = !!(A.binAll || {})[key];
+  const shown = open ? (all ? items : items.slice(0, BIN_MAX)) : [];
+  return `<div class="card bin"><button class="rowbtn plain" data-a="toggleBin" data-v="${key}" aria-expanded="${open}"><span><b>${title}</b> <span class="pill">${items.length}</span></span><span class="faint chev ${open ? "open" : ""}">${I.chev}</span></button>
+    ${shown.map(row).join("")}${open && items.length > BIN_MAX ? `<button class="btn ghost small block mt8" data-a="binAll" data-v="${key}">${all ? t("showLess") : t("showAll", { n: items.length })}</button>` : ""}</div>`;
+}
 function vMore() {
   const disc = A.sessions.filter((s: Any) => s.status === "discarded").sort((a: Any, b: Any) => b.startedAt - a.startedAt);
   const lb = A.settings.lastBackupAt, due = backupDue();
@@ -1409,9 +1417,9 @@ function vMore() {
     <button class="btn ghost block" data-a="exportAll">${t("exportAll")}</button><p class="faint small">${t("exportAllHelp")}</p>
     <button class="btn ghost block" data-a="exportCsv">${t("exportCsv")}</button>
     <label class="btn ghost block mt8 filebtn">${t("importJson")}<input type="file" accept=".json,.csv,.tsv,.txt,.md,.xlsx,image/*,text/*,application/json" data-in="impFile" hidden></label>
-    ${disc.length ? `<h2>${t("discarded")}</h2><div class="card">${disc.map((s: Any) => `<div class="li"><span class="flex1">${esc(nm(s.dayName))}<span class="sub block small">${sessionDate(s)} · ${sessionStats(s).sets} ${t("sets").toLowerCase()}</span></span><button class="btn ghost small" data-a="restoreSession" data-id="${s.id}">${t("restore")}</button><button class="iconbtn danger" data-a="purgeSession" data-id="${s.id}" aria-label="${t("deleteForever")}">${I.x}</button></div>`).join("")}</div>` : ""}
-    ${delP.length ? `<h2>${t("deletedPrograms")}</h2><div class="card">${delP.map((p: Any) => `<div class="li"><span class="flex1">${esc(p.name)}</span><button class="btn ghost small" data-a="progRestore" data-id="${p.id}">${t("restore")}</button><button class="iconbtn danger" data-a="progPurge" data-id="${p.id}" aria-label="${t("deleteForever")}">${I.x}</button></div>`).join("")}</div>` : ""}
-    ${delEx.length ? `<h2>${t("deletedEx")}</h2><div class="card">${delEx.map((e: Any) => `<div class="li"><span>${esc(nm(e.name))}</span><button class="btn ghost small" data-a="restoreEx" data-id="${e.id}">${t("restore")}</button></div>`).join("")}</div>` : ""}
+    ${bin("sess", t("discarded"), disc, (s: Any) => `<div class="li"><span class="flex1">${esc(nm(s.dayName))}<span class="sub block small">${sessionDate(s)} · ${sessionStats(s).sets} ${t("sets").toLowerCase()}</span></span><button class="btn ghost small" data-a="restoreSession" data-id="${s.id}">${t("restore")}</button><button class="iconbtn danger" data-a="purgeSession" data-id="${s.id}" aria-label="${t("deleteForever")}">${I.x}</button></div>`)}
+    ${bin("prog", t("deletedPrograms"), delP, (p: Any) => `<div class="li"><span class="flex1">${esc(p.name)}</span><button class="btn ghost small" data-a="progRestore" data-id="${p.id}">${t("restore")}</button><button class="iconbtn danger" data-a="progPurge" data-id="${p.id}" aria-label="${t("deleteForever")}">${I.x}</button></div>`)}
+    ${bin("ex", t("deletedEx"), delEx, (e: Any) => `<div class="li"><span>${esc(nm(e.name))}</span><button class="btn ghost small" data-a="restoreEx" data-id="${e.id}">${t("restore")}</button></div>`)}
     <h2>${t("storage")}</h2><div class="card"><div class="sub">${A.persisted ? t("persisted") : t("notPersisted")}</div><div class="sub mt8">${t("installHint")}</div></div>
     <p class="faint small c mt16">JimLogs ${VERSION}${isBeta ? " · beta" : ""}</p></div>`;
 }
@@ -1595,6 +1603,8 @@ app.addEventListener("click", async ev => {
           await saveSession(s); }); return; }
       case "todayM": A.todayM = v; break;
       case "openPrograms": tab("programs"); return;
+      case "toggleBin": A.binOpen = { ...(A.binOpen || {}), [v]: !(A.binOpen || {})[v] }; break;
+      case "binAll": A.binAll = { ...(A.binAll || {}), [v]: !(A.binAll || {})[v] }; break;
       case "toggleProg": A.progOpen = !A.progOpen; break;
       case "progLen": { const pr = findProg(d.id!); numSheet(t("progLength"), pr.weeks || progWeeks() || 12, { step: 1, unit: t("weeksU") }, async n => { pr.weeks = Math.max(1, Math.min(104, Math.round(n))); await saveProgram(pr); }); return; }
       case "progWeeks": A.settings.progWeeks = +v; await saveSettings(); break;

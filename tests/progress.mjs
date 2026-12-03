@@ -53,6 +53,16 @@ try {
   ok("…less volume shows a red down arrow", by.tC?.cls === "down");
   ok("…same volume shows a dash, and so does a first workout", by.tD?.cls === "none" && by.tA?.cls === "none");
   ok("History rows no longer show the kg total", trends.every(x => !/kg/.test(x.txt || "")) && /sets/.test(by.tB.txt));
+  // --- recently deleted bins are collapsible and short
+  await page.evaluate(async () => { const d = await import("./js/db.js"); const base = (await d.all("sessions")).find(x => x.status === "completed");
+    for (let i = 0; i < 8; i++) { const c = JSON.parse(JSON.stringify(base)); c.id = "dz" + i; c.status = "discarded"; c.startedAt = Date.now() - i * 864e5; await d.put("sessions", c); } });
+  await page.reload(); await page.waitForSelector(".greet"); await page.click('.tabbar [data-v="more"]'); await page.waitForTimeout(200);
+  ok("Discarded workouts start collapsed with a count", (await page.$$('[data-a="restoreSession"]')).length === 0 && /\d+/.test(await page.textContent('[data-a="toggleBin"][data-v="sess"]')));
+  await page.click('[data-a="toggleBin"][data-v="sess"]'); await page.waitForTimeout(150);
+  ok("…opening shows only the latest 5", (await page.$$('[data-a="restoreSession"]')).length === 5);
+  await page.click('[data-a="binAll"][data-v="sess"]'); await page.waitForTimeout(150);
+  ok("…'Show all' reveals the rest", (await page.$$('[data-a="restoreSession"]')).length >= 8);
+  await page.click('.tabbar [data-v="today"]'); await page.waitForTimeout(150);
   // --- add an exercise during a workout
   await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.evaluate(async () => { const d = await import("./js/db.js"); const c = (await d.all("sessions")).find(x => x.id === "tD"); c.exercises[0].sets.forEach(x => { x.done = true; x.load = 77.5; x.reps = 11; }); await d.put("sessions", c); });
   await page.reload(); await page.waitForSelector(".greet"); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
