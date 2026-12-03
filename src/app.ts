@@ -277,8 +277,10 @@ function buildSets(tpls: Any[], exId: string) {
     const pi = warm ? wi++ : ki++;
     const prev = pool[pi] ?? pool[pool.length - 1] ?? null;      // extra sets reuse the previous final set instead of showing "—"
     const carry = !!prev && !pool[pi];
-    const load = tp.load ?? prev?.load ?? 0;
-    const reps = prev && prev.load === load ? Math.max(prev.reps, tp.repsMin) : tp.repsMin;
+    // start from what you did last time; only a plan edit made since then (new target load) wins over it
+    const planEdited = !!prev?.t && tp.load != null && prev.t.load !== tp.load;
+    const load = !planEdited && prev ? prev.load : tp.load ?? prev?.load ?? 0;
+    const reps = prev && !planEdited ? prev.reps : prev && prev.load === load ? Math.max(prev.reps, tp.repsMin) : tp.repsMin;
     const tr = trackOf(exId);
     const mins = tr === "time" ? (tp.mins ?? prev?.mins ?? 10) : null;
     const xs: Any = {};
@@ -476,8 +478,9 @@ function render() {
       library: vLibrary, exercise: vExercise, exform: vExForm, pick: vPick, more: vMore, import: vImport, feedback: vFeedback, shared: vShared,
     };
     const fn = views[r.v] || vToday;
-    const top = ["today", "history", "programs", "library", "more"];
-    const tabV = top.includes(A.nav[0].v) ? A.nav[0].v : "today";
+    const top = ["today", "history", "library", "more"];
+    const nv0 = ["programs", "program", "day", "pe"].includes(A.nav[0].v) ? "more" : A.nav[0].v;
+    const tabV = top.includes(nv0) ? nv0 : "today";
     const mini = s ? `<button class="minibar num" data-a="openWorkout"><span>${esc(nm(s.dayName))} · <span data-clock>${clock(elapsed(s))}</span></span><span data-rest>${s.rest ? t("rest") + " " + restLeft(s) : "›"}</span></button>` : "";
     const due = backupDue();
     const tabs = top.map(k => `<button data-a="tab" data-v="${k}" ${k === tabV ? 'aria-current="page"' : ""}>${I[k]}<span>${t(k)}</span>${k === "more" && due ? `<i class="badge-dot" aria-label="${t("backupShort")}"></i>` : ""}</button>`).join("");
@@ -546,6 +549,17 @@ function greeting() {
 
 /* ---------------- Today ---------------- */
 const GEAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+const progWeeks = (): number => A.settings.progWeeks == null ? 12 : +A.settings.progWeeks;
+function progReminder(p: Any) {
+  const w = progWeeks(); if (!w || !p) return "";
+  const ds = completed().filter((x: Any) => x.programId === p.id && !x.dateUnknown).map((x: Any) => x.startedAt);
+  const start = ds.length ? Math.min(...ds) : p.createdAt || now();
+  const weeks = Math.floor((now() - start) / (7 * 864e5));
+  const snz = (A.settings.progSnooze || {})[p.id];
+  if (weeks < w || (snz && now() - snz < 28 * 864e5)) return "";
+  return `<div class="card duecard"><b>${t("progRemindH", { n: weeks })}</b><p class="sub small mt4">${t("progRemindB", { p: esc(p.name) })}</p>
+    <div class="row g8 mt8"><button class="btn primary small flex1" data-a="openPrograms">${t("programs")}</button><button class="btn ghost small flex1" data-a="progLater">${t("remindLater")}</button></div></div>`;
+}
 function homeHead() {
   const name = ((A.settings.userName as string) || "").trim();
   const av = name ? esc(name.charAt(0).toUpperCase()) : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
@@ -575,6 +589,7 @@ function vToday() {
   const day = p.days[di];
   if (!day) return h + `<h1>${esc(p.name)}</h1><p class="sub">${t("noProgram")}</p></div>`;
   const nSets = day.exercises.reduce((a: number, e: Any) => a + e.sets.filter(isWork).length, 0);
+  h += progReminder(p);
   h += `<div class="card home-card"><div class="sub small">${isBeta ? `<span class="pill betapill">BETA</span> ` : ""}${t("todayWorkout")} · ${t("dayOf", { a: di + 1, b: p.days.length })}</div>
     <h1 class="home-day">${esc(nm(day.name))}</h1><div class="sub">${day.exercises.length} ${t("exercises")} · ${nSets} ${t("workSets").toLowerCase()}</div>
     ${!s ? `<button class="btn primary block mt12" data-a="start" data-v="${di}">${t("start")}</button>
@@ -1183,7 +1198,7 @@ const STEPS: Step[] = [
   { k: "welcome" },
   { k: "install", when: () => isIOS() && !standalone() },
   { k: "today", tab: "today", target: '.tabbar [data-v="today"]' },
-  { k: "programs", tab: "programs", target: '.tabbar [data-v="programs"]' },
+  { k: "programs", tab: "more", target: '[data-a="openPrograms"]' },
   { k: "import", tab: "more", target: '[data-a="openImport"]' },
   { k: "training" },
   { k: "history", tab: "history", target: '.tabbar [data-v="history"]' },
@@ -1348,6 +1363,10 @@ function vMore() {
     ${isBeta ? `<div class="card betacard"><b>${t("betaTitle")}</b><p class="sub small mt4">${t("betaBody")}</p><button class="btn ghost small mt8" data-a="betaCopy">${t("betaCopy")}</button></div>` : ""}
     <div class="card ${due ? "duecard" : ""}"><div class="row g8"><span class="flex1"><b>${t("backupShort")}</b><span class="sub small block">${t("lastBackup", { d: lb ? dstr(lb) : t("never") })}${due ? " · " + t("backupDueShort") : ""}</span></span>
       <button class="btn ${due ? "primary" : "ghost"} small" data-a="exportJson">${t("backupNow")}</button></div><p class="sub small mt8">${t("backupHelp")}</p></div>
+    <h2>${t("programs")}</h2>
+    <button class="btn ghost block" data-a="openPrograms">${I.programs} ${t("programs")} (${A.programs.filter((p: Any) => p.status !== "deleted").length})</button>
+    <label class="sub small block mt8">${t("progRemindT")}</label>
+    <div class="seg mt4">${[0, 8, 12, 16].map(w => `<button class="${progWeeks() === w ? "on" : ""}" data-a="progWeeks" data-v="${w}">${w ? t("nWeeks", { n: w }) : t("off")}</button>`).join("")}</div>
     <h2>${t("importT")}</h2>
     <button class="btn primary block" data-a="openImport">${t("importPlan")}</button>
     <h2>${t("helpT")}</h2>
@@ -1558,6 +1577,9 @@ app.addEventListener("click", async ev => {
           if (x.type !== "warmup") for (const y of e.sets.slice(+v + 1)) if (!y.done && !y.edited?.rir && y.type !== "warmup" && (y.rir ?? null) === (old ?? null)) y.rir = n;   // later untouched sets follow, like weight
           await saveSession(s); }); return; }
       case "todayM": A.todayM = v; break;
+      case "openPrograms": tab("programs"); return;
+      case "progWeeks": A.settings.progWeeks = +v; await saveSettings(); break;
+      case "progLater": { const pr = activeProgram(); if (pr) { A.settings.progSnooze = { ...(A.settings.progSnooze || {}), [pr.id]: now() }; await saveSettings(); } break; }
       case "toggleLast": A.lastOpen = !A.lastOpen; break;
       case "editName": textSheet(t("yourName"), (A.settings.userName as string) || "", async v => { A.settings.userName = v.slice(0, 30); await saveSettings(); }); return;
       case "setMenu": setMenu(s, +v); return;

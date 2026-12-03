@@ -150,6 +150,7 @@ const en = {
     ovSinceStr: "over the last {n} weeks", ovRecentVol: "last {n} weeks vs the {n} before",
     greetMorning: "Good morning", greetAfternoon: "Good afternoon", greetEvening: "Good evening", welcomeBack: "Welcome back. Here's how your training is going.", todayWorkout: "Today's workout",
     yourName: "Your name", addNameHint: "Tap to add your name", profileT: "Profile", addName: "Add your name",
+    progRemindT: "Program reminder", nWeeks: "{n} wks", off: "Off", progRemindH: "{n} weeks on the same program", progRemindB: "You've been following {p} for a while. Time to review it or try a new one?", remindLater: "Remind me later",
 };
 const it = {
     planLbl: "piano",
@@ -303,6 +304,7 @@ const it = {
     ovSinceStr: "nelle ultime {n} settimane", ovRecentVol: "ultime {n} settimane rispetto alle {n} precedenti",
     greetMorning: "Buongiorno", greetAfternoon: "Buon pomeriggio", greetEvening: "Buonasera", welcomeBack: "Bentornato. Ecco come sta andando l'allenamento.", todayWorkout: "Allenamento di oggi",
     yourName: "Il tuo nome", addNameHint: "Tocca per aggiungere il tuo nome", profileT: "Profilo", addName: "Aggiungi il tuo nome",
+    progRemindT: "Promemoria scheda", nWeeks: "{n} sett.", off: "No", progRemindH: "{n} settimane con la stessa scheda", progRemindB: "Segui {p} da un po'. È ora di rivederla o provarne una nuova?", remindLater: "Ricordamelo dopo",
 };
 const DICT = { en, it };
 let lang = "en";

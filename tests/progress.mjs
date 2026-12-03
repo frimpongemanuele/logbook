@@ -30,6 +30,14 @@ try {
   ok("Name shows under the greeting, with the initial in the avatar", (await page.textContent(".home-head .greet")).includes("Emanuele") && (await page.textContent(".avatar")).trim() === "E");
   await page.screenshot({ path: "/tmp/home.png" });
   ok("Gear opens More", await page.evaluate(() => !!document.querySelector('.home-head .gear[data-a="tab"][data-v="more"]')));
+  ok("Programs is no longer in the tab bar", (await page.$$('.tabbar [data-v="programs"]')).length === 0 && (await page.$$(".tabbar button")).length === 4);
+  ok("No program reminder yet", (await page.$$(".duecard")).length === 0);
+  await page.evaluate(async () => { const d = await import("./js/db.js"); const ps = await d.all("programs"); const a = ps.find(p => p.status === "active"); a.createdAt = Date.now() - 100 * 864e5; await d.put("programs", a);
+    for (const x of await d.all("sessions")) if (x.programId === a.id) { if (x.id === "tA") x.startedAt = Date.now() - 100 * 864e5; else if (!x.id.startsWith("t")) x.dateUnknown = true; await d.put("sessions", x); } });
+  await page.reload(); await page.waitForSelector(".greet");
+  ok("After 12+ weeks on a program the Today page reminds you", /weeks on the same program/.test(await page.textContent(".duecard")));
+  await page.click('[data-a="progLater"]'); await page.waitForTimeout(250);
+  ok("…and 'remind me later' hides it", (await page.$$(".duecard")).length === 0);
   await page.click('.tabbar [data-a="tab"][data-v="history"]'); await page.waitForSelector(".swipe");
   const trends = await page.$$eval(".swipe", rows => rows.map(r => ({ id: r.querySelector("[data-id]")?.dataset.id, cls: r.querySelector(".trend")?.className.replace("trend ", ""), txt: r.querySelector(".rowbtn .r")?.textContent })));
   const by = Object.fromEntries(trends.map(x => [x.id, x]));
@@ -38,7 +46,10 @@ try {
   ok("…same volume shows a dash, and so does a first workout", by.tD?.cls === "none" && by.tA?.cls === "none");
   ok("History rows no longer show the kg total", trends.every(x => !/kg/.test(x.txt || "")) && /sets/.test(by.tB.txt));
   // --- add an exercise during a workout
-  await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
+  await page.click('.tabbar [data-a="tab"][data-v="today"]'); await page.evaluate(async () => { const d = await import("./js/db.js"); const c = (await d.all("sessions")).find(x => x.id === "tD"); c.exercises[0].sets.forEach(x => { x.done = true; x.load = 77.5; x.reps = 11; }); await d.put("sessions", c); });
+  await page.reload(); await page.waitForSelector(".greet"); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
+  const first = await page.evaluate(async () => { const d = await import("./js/db.js"); const a = (await d.all("sessions")).find(x => x.status === "in_progress"); const x = a.exercises[0].sets.find(y => y.type !== "warmup"); return [x.load, x.reps, a.exercises[0].exId]; });
+  ok("New workout prefills last time's weight and reps (77.5 × 11)", first[0] === 77.5 && first[1] === 11);
   const planBefore = (await dbAll("programs"))[0].days.reduce((a, d) => a + d.exercises.length, 0);
   await page.click('[data-a="addToWorkout"]'); await page.waitForSelector(".search"); await page.fill(".search", "Cable Fly"); await page.waitForTimeout(250);
   await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".menu");

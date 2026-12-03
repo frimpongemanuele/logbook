@@ -26,7 +26,7 @@ try {
   for (let i = 0; i < 12 && !(await page.$('.tour [data-a="tourDo"]')); i++) {
     await page.click('[data-a="tourNext"]'); await page.waitForTimeout(320);
     const h = await page.textContent(".tour-card h3"); titles.push(h);
-    if (h.includes("Programs")) { const r = await page.$eval(".tour-hole", e => e.getBoundingClientRect()), b = await page.$eval('.tabbar [data-v="programs"]', e => e.getBoundingClientRect());
+    if (h.includes("Programs")) { const r = await page.$eval(".tour-hole", e => e.getBoundingClientRect()), b = await page.$eval('[data-a="openPrograms"]', e => e.getBoundingClientRect());
       ok("Spotlight sits on the Programs tab", Math.abs(r.left + 6 - b.left) < 2 && Math.abs(r.top + 6 - b.top) < 2); await shot("00-tour-programs"); }
     if (h.includes("Back up")) { ok("Backup step explains data lives only on the phone", (await page.textContent(".tour-card")).includes("only on this phone")); await shot("00-tour-backup"); }
   }
@@ -140,7 +140,7 @@ try {
   ok("No backup prompt on Today", !(await page.$('[data-a="exportJson"]')));
   ok("More tab shows a backup-due dot", !!(await page.$(".tabbar .badge-dot")));
   // program updated
-  await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
+  await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
   ok("Program Push now starts 82.5×8", (await page.textContent(".scroll")).includes("82.5×8"));
   // drag in the program day editor, and it persists
   const names = async () => page.$$eval('.sortable [data-a="openPe"] b', els => els.map(e => e.textContent.trim()));
@@ -148,7 +148,7 @@ try {
   await dragHandle(4, 0);
   const after = await names();
   ok("Program drag: last exercise moved to top", after[0] === before[4] && after[1] === before[0]);
-  await page.reload(); await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
+  await page.reload(); await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
   ok("Program order persisted after reload", JSON.stringify(await names()) === JSON.stringify(after));
   await dragHandle(0, 4);
   ok("Program drag back restores order", JSON.stringify(await names()) === JSON.stringify(before));
@@ -196,11 +196,11 @@ try {
   await page.click('[data-a="confirmOk"]'); await page.waitForTimeout(250);
   ok("Deleted exercise leaves the library", (await page.textContent("h1")) === "Library" && !(await page.$$eval('[data-a="openExercise"]', b => b.some(x => /^Triceps Pushdown/.test(x.textContent.trim())))));
   await page.click('[data-a="undo"]'); await page.waitForTimeout(250);
-  await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
+  await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.click('[data-a="openProgram"]'); await page.click('[data-a="openDay"][data-v="0"]');
   ok("Undo puts it back in the program day", (await page.textContent(".scroll")).includes("Triceps Pushdown"));
   // programs: swipe actions, long-press menu, delete / undo / restore
-  await page.click('[data-a="tab"][data-v="programs"]');
-  await page.click('[data-a="newProgram"]'); await page.fill("#pname", "Test plan"); await page.waitForTimeout(500); await page.click('[data-a="tab"][data-v="programs"]');
+  await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]');
+  await page.click('[data-a="newProgram"]'); await page.fill("#pname", "Test plan"); await page.waitForTimeout(500); await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]');
   const progNames = async () => page.$$eval('.swipe [data-a="openProgram"] b', els => els.map(e => e.textContent));
   ok("New program listed", (await progNames()).includes("Test plan"));
   const testRow = '.swipe:has-text("Test plan") .swipe-in';
@@ -291,7 +291,7 @@ try {
   ok("Program created from import and active", (await page.inputValue("#pname")) === "Scheda novembre" && (await page.textContent(".toast")).includes("1 new"));
   await page.click('[data-a="tab"][data-v="today"]');
   ok("Today now shows the imported plan's first day", (await page.textContent("h1")).includes("Lunedì"));
-  await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]:has-text("Scheda novembre")'); await page.click('[data-a="openDay"][data-v="1"]');
+  await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.click('[data-a="openProgram"]:has-text("Scheda novembre")'); await page.click('[data-a="openDay"][data-v="1"]');
   ok("Day shows 8+ and pyramid", (await page.textContent(".scroll")).includes("8+@0"));
   await page.locator('[data-a="openPe"]').nth(2).click();
   ok("AMRAP sets: max reps shows ∞ (no limit)", (await page.$$eval('[data-f="repsMax"]', els => els.map(e => e.textContent.trim()))).every(x => x === "∞"));
@@ -299,7 +299,7 @@ try {
   await page.click('[data-a="back"]'); await page.click('[data-a="back"]'); await page.click('[data-a="openDay"][data-v="0"]'); await page.locator('[data-a="openPe"]').nth(0).click();
   ok("Pyramid scheme selected in the editor", (await page.inputValue('select[data-in="peScheme"]')) === "pyr_asc");
   await shot("17-scheme");
-  await page.click('[data-a="tab"][data-v="more"]'); await page.click('[data-a="lang"][data-v="it"]'); await page.click('[data-a="tab"][data-v="programs"]'); await page.click('[data-a="openProgram"]:has-text("Scheda novembre")'); await page.click('[data-a="openDay"][data-v="0"]'); await page.locator('[data-a="openPe"]').nth(0).click();
+  await page.click('[data-a="tab"][data-v="more"]'); await page.click('[data-a="lang"][data-v="it"]'); await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.click('[data-a="openProgram"]:has-text("Scheda novembre")'); await page.click('[data-a="openDay"][data-v="0"]'); await page.locator('[data-a="openPe"]').nth(0).click();
   await page.click('[data-a="tplType"]'); 
   ok("Italian set types: English term + Italian in brackets", (await page.textContent(".menu")).includes("AMRAP (cedimento)") && (await page.textContent(".menu")).includes("Drop set (stripping)"));
   await page.click('[data-a="scrim"]', { position: { x: 10, y: 10 } }); await page.click('[data-a="tab"][data-v="more"]'); await page.click('[data-a="lang"][data-v="en"]'); await page.click('[data-a="tab"][data-v="today"]');
@@ -330,7 +330,7 @@ try {
   await page.click('[data-a="fbSend"]'); await page.waitForTimeout(300);
   const fb = await page.evaluate(() => navigator.clipboard.readText());
   ok("Feedback message has type, text and diagnostics", fb.startsWith("[JimLogs Bug]") && fb.includes("Rest timer froze") && (BETA ? /JimLogs \d+\.\d+\.\d+ beta ·/ : /JimLogs \d+\.\d+\.\d+ ·/).test(fb));
-  await page.click('[data-a="tab"][data-v="programs"]'); await page.locator('[data-a="openProgram"]').first().click();
+  await page.click('.tabbar [data-v="more"]'); await page.click('[data-a="openPrograms"]'); await page.locator('[data-a="openProgram"]').first().click();
   const shareName = await page.inputValue("#pname");
   await page.click('[data-a="programMenu"]'); await page.click('.sheet button:has-text("Share program")');
   await page.waitForSelector('[data-a="shareSend"]:not([disabled])'); await shot("21-share-sheet");
