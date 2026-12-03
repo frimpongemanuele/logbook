@@ -40,7 +40,8 @@ try {
   await page.waitForSelector("h1:has-text('Push')");
   ok("Starter backup import loads program", (await page.textContent(".toast")).includes("added"));
   ok("Today shows next day Push from rotation", true);
-  ok("Last-time list shows bench 80×8 · 85×8 · 90×6", (await page.textContent(".card")).includes("80×8 · 85×8 · 90×6"));
+  await page.click('[data-a="toggleLast"]'); await page.waitForTimeout(200);
+  ok("Last-time list shows bench 80×8 · 85×8 · 90×6", (await page.textContent(".scroll")).includes("80×8 · 85×8 · 90×6"));
   await shot("01-today");
   await tapText("Start workout");
   await page.waitForSelector(".ex-name");

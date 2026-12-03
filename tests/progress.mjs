@@ -25,6 +25,11 @@ try {
   await page.click('[data-a="todayM"][data-v="vol"]'); await page.waitForTimeout(250);
   ok("…which can switch to weekly volume", (await page.$$('.seg button.on[data-v="vol"]')).length === 1 && (await page.$$("svg.chart")).length === 1);
   ok("…and the usual workout of the day is still there", (await page.$$('[data-a="start"]')).length === 1);
+  ok("No name yet: header asks to add one", /add your name/i.test(await page.textContent(".home-head")));
+  await page.click('.home-head .hello'); await page.waitForSelector("#sheetText"); await page.fill("#sheetText", "Emanuele"); await page.click('.sheet [data-a="textOk"]'); await page.waitForTimeout(300);
+  ok("Name shows under the greeting, with the initial in the avatar", (await page.textContent(".home-head .greet")).includes("Emanuele") && (await page.textContent(".avatar")).trim() === "E");
+  await page.screenshot({ path: "/tmp/home.png" });
+  ok("Gear opens More", await page.evaluate(() => !!document.querySelector('.home-head .gear[data-a="tab"][data-v="more"]')));
   await page.click('.tabbar [data-a="tab"][data-v="history"]'); await page.waitForSelector(".swipe");
   const trends = await page.$$eval(".swipe", rows => rows.map(r => ({ id: r.querySelector("[data-id]")?.dataset.id, cls: r.querySelector(".trend")?.className.replace("trend ", ""), txt: r.querySelector(".rowbtn .r")?.textContent })));
   const by = Object.fromEntries(trends.map(x => [x.id, x]));

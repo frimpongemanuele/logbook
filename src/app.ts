@@ -428,6 +428,7 @@ const I: Record<string, string> = {
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 15l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 9l6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="12" height="12"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="22" height="22"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" width="20" height="20"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" width="20" height="20"><path d="M12 5v14M5 12h14"/></svg>',
@@ -534,10 +535,9 @@ function vProgress() {
   if (!completed().some((x: Any) => !x.dateUnknown)) return "";
   const kind: "str" | "vol" = A.todayM === "vol" ? "vol" : "str";
   const pts = overallSeries(kind);
-  return `<div class="card"><div class="row spread"><b>${t("ovTitle")}</b></div>
-    <div class="seg mt8"><button class="${kind === "str" ? "on" : ""}" data-a="todayM" data-v="str">${t("ovStrength")}</button><button class="${kind === "vol" ? "on" : ""}" data-a="todayM" data-v="vol">${t("ovVolume")}</button></div>
-    <div class="mt8">${overallDelta(pts, kind)}${lineChart(pts, kind === "str" ? "idx" : "vol")}</div>
-    <p class="faint small">${t(kind === "str" ? "ovHelpStr" : "ovHelpVol")}</p></div>`;
+  return `<div class="card prog-card"><div class="row spread"><b>${t("ovTitle")}</b>
+    <div class="seg mini"><button class="${kind === "str" ? "on" : ""}" data-a="todayM" data-v="str" title="${t("ovHelpStr")}">${t("ovStrength")}</button><button class="${kind === "vol" ? "on" : ""}" data-a="todayM" data-v="vol" title="${t("ovHelpVol")}">${t("ovVolume")}</button></div></div>
+    <div class="mt4">${overallDelta(pts, kind)}${lineChart(pts, kind === "str" ? "idx" : "vol", 105)}</div></div>`;
 }
 function greeting() {
   const h = new Date().getHours();
@@ -545,10 +545,18 @@ function greeting() {
 }
 
 /* ---------------- Today ---------------- */
+const GEAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+function homeHead() {
+  const name = ((A.settings.userName as string) || "").trim();
+  const av = name ? esc(name.charAt(0).toUpperCase()) : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
+  return `<div class="home-head"><button class="avatar" data-a="editName" aria-label="${t("yourName")}">${av}</button>
+    <button class="hello" data-a="editName"><span class="greet">${greeting()}${name ? `,<br>${esc(name)}` : ""}</span><span class="sub small block">${name ? t("welcomeBack") : t("addNameHint")}</span></button>
+    <button class="iconbtn gear" data-a="tab" data-v="more" aria-label="${t("more")}">${GEAR}</button></div>`;
+}
 function vToday() {
   const s = activeSession();
   const p = activeProgram();
-  let h = `<div class="scroll">`;
+  let h = `<div class="scroll">${p ? homeHead() : ""}`;
   if (s) {
     h += `<div class="bar-card hot"><div class="flex1"><b>${t("inProgress")}</b><span class="sub small block">${esc(nm(s.dayName))} · ${t("startedAt", { t: tstr(s.startedAt) })} · <span data-clock>${clock(elapsed(s))}</span></span></div>
       <button class="btn primary small" data-a="openWorkout">${t("resume")}</button><button class="iconbtn" data-a="resumeMenu" aria-label="${t("more")}">${I.dots}</button></div>`;
@@ -566,20 +574,23 @@ function vToday() {
   const di = Math.min(p.nextDay || 0, p.days.length - 1);
   const day = p.days[di];
   if (!day) return h + `<h1>${esc(p.name)}</h1><p class="sub">${t("noProgram")}</p></div>`;
-  h += `<div class="greet">${greeting()}</div><p class="sub">${t("welcomeBack")}</p>${vProgress()}<h2>${t("todayWorkout")}</h2>`;
   const nSets = day.exercises.reduce((a: number, e: Any) => a + e.sets.filter(isWork).length, 0);
-  h += `<div class="sub">${isBeta ? `<span class="pill betapill">BETA</span> ` : ""}${t("next")} · ${t("dayOf", { a: di + 1, b: p.days.length })}</div><h1>${esc(nm(day.name))}</h1>
-    <div class="sub">${day.exercises.length} ${t("exercises")} · ${nSets} ${t("workSets").toLowerCase()}</div>`;
-  if (!s) h += `<button class="btn primary block mt16" data-a="start" data-v="${di}">${t("start")}</button>
-    <div class="row mt8"><button class="btn ghost flex1" data-a="changeDay">${t("changeDay")}</button><button class="btn ghost flex1" data-a="startEmpty">${t("emptyWorkout")}</button></div>`;
-  h += `<h2>${t("lastTime")}</h2><div class="card">` + day.exercises.map((pe: Any) => {
+  h += `<div class="card home-card"><div class="sub small">${isBeta ? `<span class="pill betapill">BETA</span> ` : ""}${t("todayWorkout")} · ${t("dayOf", { a: di + 1, b: p.days.length })}</div>
+    <h1 class="home-day">${esc(nm(day.name))}</h1><div class="sub">${day.exercises.length} ${t("exercises")} · ${nSets} ${t("workSets").toLowerCase()}</div>
+    ${!s ? `<button class="btn primary block mt12" data-a="start" data-v="${di}">${t("start")}</button>
+    <div class="row g8 mt8"><button class="btn ghost small flex1" data-a="changeDay">${t("changeDay")}</button><button class="btn ghost small flex1" data-a="startEmpty">${t("emptyWorkout")}</button></div>` : ""}</div>`;
+  h += vProgress();
+  const open = !!A.lastOpen;
+  h += `<div class="card"><button class="rowbtn plain" data-a="toggleLast" aria-expanded="${open}"><b>${t("lastTime")}</b><span class="faint chev ${open ? "open" : ""}">${I.chev}</span></button>`;
+  if (open) h += day.exercises.map((pe: Any) => {
     const lp = lastPerf(pe.exId); const ex = exById(pe.exId);
     // no ticked sets in History yet → show the plan instead of a dash
     const plan = pe.sets.filter(isWork).map((tp: Any) => (ex?.track || "wr") === "time" ? timeTxt(ex, { ...tp, mins: tp.mins ?? 0 })
       : `${tp.load != null && (ex?.track || "wr") === "wr" ? loadTxt(ex, tp.load) + "×" : "×"}${fmtRange(tp.repsMin, tp.repsMax)}`).join(" · ");
     const txt = lp ? lp.work.map((y: Any) => setTxt(ex, y)).join(" · ") : plan ? `<span class="faint">${t("planLbl")}: ${plan}</span>` : "—";
     return `<div class="li"><span>${esc(exName(pe.exId))}${pe.optional ? ` <span class="faint">(${t("optional")})</span>` : ""}${pe.group ? ` <span class="pill">${esc(pe.group)}</span>` : ""}</span><span class="muted num small r">${txt}</span></div>`;
-  }).join("") + `</div></div>`;
+  }).join("");
+  h += `</div></div>`;
   return h;
 }
 
@@ -610,7 +621,7 @@ function vWorkout(s: Any) {
   const strip = s.exercises.map((x: Any, i: number) => {
     const fin = x.sets.length && x.sets.every((y: Any) => y.done);
     const dn = x.sets.filter((y: Any) => y.done).length;
-    return `<button class="${i === s.idx ? "on" : ""} ${fin ? "fin" : ""} ${x.skipped ? "skip" : ""}" data-a="goto" data-v="${i}">${esc(nm(x.name))} <span class="prog num">${dn}/${x.sets.length}</span>${x.group ? `<span class="ss" title="${t("superset")} ${esc(x.group)}"><i class="ssi"></i><b>${esc(x.group)}</b></span>` : ""}</button>`;
+    return `<button class="${i === s.idx ? "on" : ""} ${fin ? "fin" : ""} ${x.skipped ? "skip" : ""}" data-a="goto" data-v="${i}">${esc(nm(x.name))} <span class="prog num">${dn}/${x.sets.length}</span>${x.group ? `<span class="ss" title="${t("superset")} ${esc(x.group)}">${I.link}<b>${esc(x.group)}</b></span>` : ""}</button>`;
   }).join("") + `<button data-a="addToWorkout" aria-label="${t("addExercise")}">+</button>`;
   const head = `<div class="wk-head"><div class="wk-top">
     <div class="row g6"><button class="btn ghost small" data-a="tab" data-v="today" aria-label="${t("minimise")}">${I.down}</button><button class="btn ghost small" data-a="wkList" aria-label="${t("reorder")}">${I.list}</button></div>
@@ -964,9 +975,9 @@ function seriesFor(exId: string, m: string) {
   }).filter(Boolean) as { v: number; s: Any }[];
 }
 const metricUnit = (m: string) => (m === "idx" ? "" : m === "e1rm" || m === "top" || m === "vol" ? "kg" : m === "mins" ? "min" : t("reps").toLowerCase());
-function lineChart(pts: { v: number; s: Any }[], m: string) {
+function lineChart(pts: { v: number; s: Any }[], m: string, height = 150) {
   if (pts.length < 2) return `<p class="sub small">${t("needTwo")}</p>`;
-  const W = 340, H = 150, L = 8, R = 46, T = 14, B = 26;
+  const W = 340, H = height, L = 8, R = 56, T = 14, B = 26;
   const vals = pts.map(p => p.v), mn = Math.min(...vals), mx = Math.max(...vals), pad = (mx - mn) * 0.12 || Math.max(1, mx * 0.05);
   const lo = mn - pad, hi = mx + pad;
   const X = (i: number) => L + (i * (W - L - R)) / (pts.length - 1), Y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
@@ -1346,6 +1357,8 @@ function vMore() {
     <h2>${t("accentT")}</h2><div class="swatches" role="group" aria-label="${t("accentT")}">${ACCENTS.map(k => `<button class="sw sw-${k} ${accentOf() === k ? "on" : ""}" data-a="accent" data-v="${k}" aria-pressed="${accentOf() === k}" aria-label="${t("ac_" + k)}"><span>${accentOf() === k ? "✓" : ""}</span></button>`).join("")}</div>
     <p class="sub small mt4">${t("ac_" + accentOf())}</p>
     <label class="toggle mt8"><input type="checkbox" ${A.settings.cbSafe ? "checked" : ""} data-a="cbSafe"> ${t("cbSafe")}</label><p class="faint small">${t("cbHelp")}</p>
+    <h2>${t("profileT")}</h2>
+    <button class="btn ghost block" data-a="editName">${(A.settings.userName as string) ? esc(A.settings.userName) : t("addName")}</button>
     <h2>${t("restAlertT")}</h2>
     <label class="toggle"><input type="checkbox" ${A.settings.restVibrate !== false ? "checked" : ""} data-a="restVibrate"> ${t("restVibrate")}</label>
     <label class="toggle"><input type="checkbox" ${A.settings.restSound ? "checked" : ""} data-a="restSound"> ${t("restSound")}</label>
@@ -1545,6 +1558,8 @@ app.addEventListener("click", async ev => {
           if (x.type !== "warmup") for (const y of e.sets.slice(+v + 1)) if (!y.done && !y.edited?.rir && y.type !== "warmup" && (y.rir ?? null) === (old ?? null)) y.rir = n;   // later untouched sets follow, like weight
           await saveSession(s); }); return; }
       case "todayM": A.todayM = v; break;
+      case "toggleLast": A.lastOpen = !A.lastOpen; break;
+      case "editName": textSheet(t("yourName"), (A.settings.userName as string) || "", async v => { A.settings.userName = v.slice(0, 30); await saveSettings(); }); return;
       case "setMenu": setMenu(s, +v); return;
       case "orderDel": { const e = s.exercises[+v]; if (e) orderRemove(s, e); return; }
       case "swipeDelSet": { closeSwipes(); await removeSet(s, +v); break; }

@@ -153,6 +153,7 @@ const en: Record<string, string> = {
   ovHelpStr: "Strength index: 100 is where each lift started. It follows your estimated 1RM across all exercises.", ovHelpVol: "Weekly total of weight × reps across all exercises.",
   ovSinceStr: "over the last {n} weeks", ovRecentVol: "last {n} weeks vs the {n} before",
   greetMorning: "Good morning", greetAfternoon: "Good afternoon", greetEvening: "Good evening", welcomeBack: "Welcome back. Here's how your training is going.", todayWorkout: "Today's workout",
+  yourName: "Your name", addNameHint: "Tap to add your name", profileT: "Profile", addName: "Add your name",
 };
 
 const it: Record<string, string> = {
@@ -307,6 +308,7 @@ const it: Record<string, string> = {
   ovHelpStr: "Indice di forza: 100 è il punto di partenza di ogni esercizio. Segue il tuo 1RM stimato su tutti gli esercizi.", ovHelpVol: "Totale settimanale di peso × ripetizioni su tutti gli esercizi.",
   ovSinceStr: "nelle ultime {n} settimane", ovRecentVol: "ultime {n} settimane rispetto alle {n} precedenti",
   greetMorning: "Buongiorno", greetAfternoon: "Buon pomeriggio", greetEvening: "Buonasera", welcomeBack: "Bentornato. Ecco come sta andando l'allenamento.", todayWorkout: "Allenamento di oggi",
+  yourName: "Il tuo nome", addNameHint: "Tocca per aggiungere il tuo nome", profileT: "Profilo", addName: "Aggiungi il tuo nome",
 };
 
 const DICT: Record<Lang, Record<string, string>> = { en, it };
