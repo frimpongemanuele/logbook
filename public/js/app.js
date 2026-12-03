@@ -771,6 +771,8 @@ function render() {
         if (n)
             n.scrollTop = st;
     }
+    if (r.v === "workout" && s)
+        centerStrip();
     if (A.tour)
         requestAnimationFrame(placeTour);
 }
@@ -846,17 +848,29 @@ function greeting() {
 /* ---------------- Today ---------------- */
 const GEAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const progWeeks = () => A.settings.progWeeks == null ? 12 : +A.settings.progWeeks;
-function progReminder(p) {
-    const w = progWeeks();
-    if (!w || !p)
-        return "";
+const isoDay = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function progInfo(p) {
     const ds = completed().filter((x) => x.programId === p.id && !x.dateUnknown).map((x) => x.startedAt);
-    const start = ds.length ? Math.min(...ds) : p.createdAt || now();
-    const weeks = Math.floor((now() - start) / (7 * 864e5));
-    const snz = (A.settings.progSnooze || {})[p.id];
-    if (weeks < w || (snz && now() - snz < 28 * 864e5))
+    const start = p.startAt || (ds.length ? Math.min(...ds) : p.createdAt || now());
+    const total = p.weeks || progWeeks(); // 0 = no length set and reminders off
+    const weeks = Math.max(0, Math.floor((now() - start) / (7 * 864e5)));
+    return { start, total, weeks, manual: !!p.startAt };
+}
+function progBar(p) {
+    const i = progInfo(p);
+    return `<div class="pbar-wrap"><div class="row spread small"><span>${t("progWeekOf", { a: i.weeks + 1, b: i.total || "—" })}</span><span class="faint">${t("progSince", { d: dstr(i.start, { day: "numeric", month: "short", year: "numeric" }) })}</span></div>
+    ${i.total ? `<div class="pbar"><i style="width:${Math.min(100, Math.round((i.weeks + 1) / i.total * 100))}%"></i></div>` : ""}</div>`;
+}
+function progReminder(p) {
+    if (!p)
         return "";
-    return `<div class="card duecard"><b>${t("progRemindH", { n: weeks })}</b><p class="sub small mt4">${t("progRemindB", { p: esc(p.name) })}</p>
+    const i = progInfo(p);
+    if (!i.total)
+        return "";
+    const snz = (A.settings.progSnooze || {})[p.id];
+    if (i.weeks < i.total || (snz && now() - snz < 28 * 864e5))
+        return "";
+    return `<div class="card duecard"><b>${t("progRemindH", { n: i.weeks })}</b><p class="sub small mt4">${t("progRemindB", { p: esc(p.name) })}</p>
     <div class="row g8 mt8"><button class="btn primary small flex1" data-a="openPrograms">${t("programs")}</button><button class="btn ghost small flex1" data-a="progLater">${t("remindLater")}</button></div></div>`;
 }
 function homeHead() {
@@ -1265,6 +1279,10 @@ function vProgram(p) {
     return header(t("program"), `<button class="iconbtn" data-a="programMenu" data-id="${pr.id}" aria-label="${t("edit")}">${I.dots}</button>`) + `<div class="scroll">
     <label class="lbl" for="pname">${t("name")}</label><input id="pname" class="inp" value="${esc(pr.name)}" data-in="progName" data-id="${pr.id}">
     <label class="lbl" for="pdesc">${t("description")}</label><input id="pdesc" class="inp" value="${esc(pr.description || "")}" data-in="progDesc" data-id="${pr.id}">
+    <h2>${t("progDuration")}</h2><div class="card">${progBar(pr)}
+      <div class="row spread mt8"><label class="sub" for="pstart">${t("progStart")}</label><input id="pstart" type="date" class="inp w-auto" value="${pr.startAt ? isoDay(pr.startAt) : ""}" placeholder="${isoDay(progInfo(pr).start)}" data-in="progStart" data-id="${pr.id}"></div>
+      <p class="faint small">${pr.startAt ? "" : t("progStartAuto", { d: dstr(progInfo(pr).start) })}</p>
+      <div class="row spread mt4"><span class="sub">${t("progLength")}</span><button class="btn ghost small" data-a="progLen" data-id="${pr.id}">${pr.weeks ? t("nWeeks", { n: pr.weeks }) : t("progLenDefault", { n: progWeeks() || "—" })}</button></div></div>
     <h2>${t("days")}</h2>
     <div class="sortable" data-sort="days" data-id="${pr.id}">${pr.days.map((d, i) => `<div class="card row sort-item">
       <button class="flex1 tl" data-a="openDay" data-id="${pr.id}" data-v="${i}"><b>${i + 1}. ${esc(nm(d.name))}</b>${pr.nextDay === i ? ` <span class="pill accent">${t("isNext")}</span>` : ""}<span class="sub block">${d.exercises.map((e) => esc(exName(e.exId))).join(" · ") || "—"}</span></button>
@@ -1905,10 +1923,11 @@ function vMore() {
     ${isBeta ? `<div class="card betacard"><b>${t("betaTitle")}</b><p class="sub small mt4">${t("betaBody")}</p><button class="btn ghost small mt8" data-a="betaCopy">${t("betaCopy")}</button></div>` : ""}
     <div class="card ${due ? "duecard" : ""}"><div class="row g8"><span class="flex1"><b>${t("backupShort")}</b><span class="sub small block">${t("lastBackup", { d: lb ? dstr(lb) : t("never") })}${due ? " · " + t("backupDueShort") : ""}</span></span>
       <button class="btn ${due ? "primary" : "ghost"} small" data-a="exportJson">${t("backupNow")}</button></div><p class="sub small mt8">${t("backupHelp")}</p></div>
-    <h2>${t("programs")}</h2>
-    <button class="btn ghost block" data-a="openPrograms">${I.programs} ${t("programs")} (${A.programs.filter((p) => p.status !== "deleted").length})</button>
-    <label class="sub small block mt8">${t("progRemindT")}</label>
-    <div class="seg mt4">${[0, 8, 12, 16].map(w => `<button class="${progWeeks() === w ? "on" : ""}" data-a="progWeeks" data-v="${w}">${w ? t("nWeeks", { n: w }) : t("off")}</button>`).join("")}</div>
+    <div class="card"><button class="rowbtn plain" data-a="toggleProg" aria-expanded="${!!A.progOpen}"><b>${t("programs")}</b><span class="faint chev ${A.progOpen ? "open" : ""}">${I.chev}</span></button>
+    ${activeProgram() ? `<div class="mt4"><span class="sub small">${esc(activeProgram().name)}</span>${progBar(activeProgram())}</div>` : `<p class="sub small">${t("noActiveProg")}</p>`}
+    <button class="btn ghost block mt12" data-a="openPrograms">${t("programs")} (${A.programs.filter((p) => p.status !== "deleted").length})</button>
+    ${A.progOpen ? `<label class="sub small block mt12 prog-set">${t("progRemindT")}</label><p class="faint small">${t("progRemindHelp")}</p>
+    <div class="seg mt4">${[0, 8, 12, 16].map(w => `<button class="${progWeeks() === w ? "on" : ""}" data-a="progWeeks" data-v="${w}">${w ? t("nWeeks", { n: w }) : t("off")}</button>`).join("")}</div>` : ""}</div>
     <h2>${t("importT")}</h2>
     <button class="btn primary block" data-a="openImport">${t("importPlan")}</button>
     <h2>${t("helpT")}</h2>
@@ -2383,6 +2402,14 @@ app.addEventListener("click", async (ev) => {
             case "openPrograms":
                 tab("programs");
                 return;
+            case "toggleProg":
+                A.progOpen = !A.progOpen;
+                break;
+            case "progLen": {
+                const pr = findProg(d.id);
+                numSheet(t("progLength"), pr.weeks || progWeeks() || 12, { step: 1, unit: t("weeksU") }, async (n) => { pr.weeks = Math.max(1, Math.min(104, Math.round(n))); await saveProgram(pr); });
+                return;
+            }
             case "progWeeks":
                 A.settings.progWeeks = +v;
                 await saveSettings();
@@ -3380,6 +3407,20 @@ app.addEventListener("change", async (ev) => {
         const p = findProg(d.id);
         p.days[+d.d].exercises[+d.e].optional = el.checked;
         await saveProgram(p);
+        return;
+    }
+    if (k === "progStart") {
+        const pr = findProg(d.id);
+        if (pr) {
+            if (el.value) {
+                const [y, m, dd] = el.value.split("-").map(Number);
+                pr.startAt = new Date(y, m - 1, dd).getTime();
+            }
+            else
+                pr.startAt = null;
+            await saveProgram(pr);
+            render();
+        }
         return;
     }
     if (k === "sessionDate" && el.value) {

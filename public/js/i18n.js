@@ -151,6 +151,7 @@ const en = {
     greetMorning: "Good morning", greetAfternoon: "Good afternoon", greetEvening: "Good evening", welcomeBack: "Welcome back. Here's how your training is going.", todayWorkout: "Today's workout",
     yourName: "Your name", addNameHint: "Tap to add your name", profileT: "Profile", addName: "Add your name",
     progRemindT: "Program reminder", nWeeks: "{n} wks", off: "Off", progRemindH: "{n} weeks on the same program", progRemindB: "You've been following {p} for a while. Time to review it or try a new one?", remindLater: "Remind me later",
+    progWeekOf: "Week {a} of {b}", progSince: "since {d}", noActiveProg: "No active program.", progRemindHelp: "Default length before you're reminded to review your program. Each program can override it.", progDuration: "Duration", progStart: "Start date", progStartAuto: "Automatic: first workout on {d}. Pick a date to override.", progLength: "Planned length", progLenDefault: "Default ({n} wks)", weeksU: "weeks",
 };
 const it = {
     planLbl: "piano",
@@ -305,6 +306,7 @@ const it = {
     greetMorning: "Buongiorno", greetAfternoon: "Buon pomeriggio", greetEvening: "Buonasera", welcomeBack: "Bentornato. Ecco come sta andando l'allenamento.", todayWorkout: "Allenamento di oggi",
     yourName: "Il tuo nome", addNameHint: "Tocca per aggiungere il tuo nome", profileT: "Profilo", addName: "Aggiungi il tuo nome",
     progRemindT: "Promemoria scheda", nWeeks: "{n} sett.", off: "No", progRemindH: "{n} settimane con la stessa scheda", progRemindB: "Segui {p} da un po'. È ora di rivederla o provarne una nuova?", remindLater: "Ricordamelo dopo",
+    progWeekOf: "Settimana {a} di {b}", progSince: "dal {d}", noActiveProg: "Nessuna scheda attiva.", progRemindHelp: "Durata predefinita prima del promemoria per rivedere la scheda. Ogni scheda può cambiarla.", progDuration: "Durata", progStart: "Data di inizio", progStartAuto: "Automatica: primo allenamento il {d}. Scegli una data per cambiarla.", progLength: "Durata prevista", progLenDefault: "Predefinita ({n} sett.)", weeksU: "settimane",
 };
 const DICT = { en, it };
 let lang = "en";

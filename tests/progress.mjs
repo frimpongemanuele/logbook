@@ -38,6 +38,14 @@ try {
   ok("After 12+ weeks on a program the Today page reminds you", /weeks on the same program/.test(await page.textContent(".duecard")));
   await page.click('[data-a="progLater"]'); await page.waitForTimeout(250);
   ok("…and 'remind me later' hides it", (await page.$$(".duecard")).length === 0);
+  await page.click('.tabbar [data-v="more"]'); await page.waitForTimeout(150);
+  ok("More: Programs card is collapsed and shows week progress", (await page.$$(".prog-set")).length === 0 && /Week \d+ of 12/.test(await page.textContent(".pbar-wrap")));
+  await page.click('[data-a="openPrograms"]'); await page.locator('[data-a="openProgram"]').first().click(); await page.waitForSelector("#pstart");
+  await page.fill("#pstart", new Date().toISOString().slice(0, 10)); await page.waitForTimeout(300);
+    ok("Setting the program start date to today resets it to week 1", /Week 1 of/.test(await page.textContent(".pbar-wrap")));
+  await page.click('[data-a="progLen"]'); await page.waitForSelector(".keys"); await page.click('[data-a="kKey"][data-v="C"]'); await page.click('[data-a="kKey"][data-v="6"]'); await page.click('[data-a="kOk"]'); await page.waitForTimeout(300);
+  ok("Custom program length shows 'of 6'", /of 6/.test(await page.textContent(".pbar-wrap")));
+  await page.click('.tabbar [data-v="today"]').catch(() => {}); await page.evaluate(() => document.querySelector('.tabbar [data-v="today"]')?.click()); await page.waitForTimeout(200);
   await page.click('.tabbar [data-a="tab"][data-v="history"]'); await page.waitForSelector(".swipe");
   const trends = await page.$$eval(".swipe", rows => rows.map(r => ({ id: r.querySelector("[data-id]")?.dataset.id, cls: r.querySelector(".trend")?.className.replace("trend ", ""), txt: r.querySelector(".rowbtn .r")?.textContent })));
   const by = Object.fromEntries(trends.map(x => [x.id, x]));
@@ -50,6 +58,12 @@ try {
   await page.reload(); await page.waitForSelector(".greet"); await page.click('[data-a="start"]'); await page.waitForSelector(".ex-name");
   const first = await page.evaluate(async () => { const d = await import("./js/db.js"); const a = (await d.all("sessions")).find(x => x.status === "in_progress"); const x = a.exercises[0].sets.find(y => y.type !== "warmup"); return [x.load, x.reps, a.exercises[0].exId]; });
   ok("New workout prefills last time's weight and reps (77.5 × 11)", first[0] === 77.5 && first[1] === 11);
+  // strip stays on the current exercise when the workout is reopened
+  await page.evaluate(() => document.querySelectorAll("#strip button")[4]?.click()); await page.waitForTimeout(300);
+  await page.click('#app [data-a="tab"][data-v="today"], [data-a="tab"][data-v="today"]'); await page.waitForTimeout(200); await page.click('[data-a="openWorkout"]'); await page.waitForTimeout(400);
+  const vis = await page.evaluate(() => { const st = document.getElementById("strip"), on = st.querySelector(".on"), a = st.getBoundingClientRect(), b = on.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1; });
+  ok("Reopened workout keeps the strip on the current exercise", vis);
+  await page.evaluate(() => document.querySelectorAll("#strip button")[0]?.click()); await page.waitForTimeout(200);
   const planBefore = (await dbAll("programs"))[0].days.reduce((a, d) => a + d.exercises.length, 0);
   await page.click('[data-a="addToWorkout"]'); await page.waitForSelector(".search"); await page.fill(".search", "Cable Fly"); await page.waitForTimeout(250);
   await page.locator('[data-a="picked"]').first().click(); await page.waitForSelector(".menu");

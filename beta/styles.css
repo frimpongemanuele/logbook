@@ -334,3 +334,5 @@ html[data-cb="1"][data-theme="light"]{--done:#0072b2;--done-soft:rgba(0,114,178,
 .prog-card .delta{margin:0 0 2px}
 .rowbtn.plain{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;padding:0;min-height:32px}
 .rowbtn.plain .chev svg{transition:transform .15s}.rowbtn.plain .chev.open svg{transform:rotate(90deg)}
+
+.pbar-wrap{margin-top:6px}.pbar{height:8px;border-radius:99px;background:var(--surface2,rgba(127,127,127,.2));margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
